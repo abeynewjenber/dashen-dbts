@@ -295,10 +295,13 @@
     <a class="back-link" href="index.html">&larr; Change Banking Type / Form</a>
   </header>
 
-  <main>
+<main>
     <div class="card">
       <div class="meta-row">
-        <span class="badge" id="mode-badge">Conventional Banking</span>
+        <div class="meta-brand">
+          <img id="card-logo" src="dashen-logo.png" alt="Dashen Bank Logo" />
+          <span class="badge" id="mode-badge">Conventional Banking</span>
+        </div>
         <span class="form-code">Form ID: LT-05</span>
       </div>
 
@@ -427,16 +430,25 @@
     const params = new URLSearchParams(window.location.search);
     const bankingMode = params.get("type") === "ifb" ? "ifb" : "conventional";
 
-    const badge = document.getElementById("mode-badge");
-    const logo = document.getElementById("bank-logo");
-    if (bankingMode === "ifb") {
-      badge.textContent = "Interest-Free Banking (IFB / Sharik)";
-      badge.classList.add("ifb");
-      logo.src = "sharik-logo.png";
-    } else {
-      badge.textContent = "Conventional Banking";
-      logo.src = "dashen-logo.png";
-    }
+const badge = document.getElementById("mode-badge");
+const logo = document.getElementById("bank-logo");
+const cardLogo = document.getElementById("card-logo");
+if (bankingMode === "ifb") {
+  badge.textContent = "Interest-Free Banking (IFB / Sharik)";
+  badge.classList.add("ifb");
+  logo.src = "sharik-logo.png";
+  if (cardLogo) {
+    cardLogo.src = "sharik-logo.png";
+    cardLogo.alt = "Sharik IFB Logo";
+  }
+} else {
+  badge.textContent = "Conventional Banking";
+  logo.src = "dashen-logo.png";
+  if (cardLogo) {
+    cardLogo.src = "dashen-logo.png";
+    cardLogo.alt = "Dashen Bank Logo";
+  }
+}
 
     document.getElementById("tx-date").valueAsDate = new Date();
 
