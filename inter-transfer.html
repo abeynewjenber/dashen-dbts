@@ -95,6 +95,17 @@
       margin-bottom: 18px;
       flex-wrap: wrap;
     }
+    .meta-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meta-brand img {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+}
 
     .badge {
       display: inline-block;
@@ -286,10 +297,13 @@
 
   <main>
     <div class="card">
-      <div class="meta-row">
-        <span class="badge" id="mode-badge">Conventional Banking</span>
-        <span class="form-code" id="form-code-label">Form ID: RTGS/MT 103-1</span>
-      </div>
+     <div class="meta-row">
+     <div class="meta-brand">
+    <img id="card-logo" src="dashen-logo.png" alt="Dashen Bank Logo" />
+    <span class="badge" id="mode-badge">Conventional Banking</span>
+  </div>
+  <span class="form-code" id="form-code">Form ID: RTGS/MT 103-1</span>
+</div>
 
       <h2>RTGS Customer Transfer Order (Inter-Bank)</h2>
       <p class="subtitle">Transfer funds to another bank via RTGS/SCCT, select your branch and teller, and get your queue number.</p>
@@ -425,20 +439,32 @@
     const params = new URLSearchParams(window.location.search);
     const bankingMode = params.get("type") === "ifb" ? "ifb" : "conventional";
     const formCode = bankingMode === "ifb" ? "RTGS.S.C.C.T" : "RTGS/MT 103-1";
+    const formCodeEl = document.getElementById("form-code");
+if (bankingMode === "ifb") {
+  if (formCodeEl) formCodeEl.textContent = "Form ID: RTGS.S.C.C.T";
+} else {
+  if (formCodeEl) formCodeEl.textContent = "Form ID: RTGS/MT 103-1";
+}
 
-    const badge = document.getElementById("mode-badge");
-    const logo = document.getElementById("bank-logo");
-    const codeLabel = document.getElementById("form-code-label");
-    codeLabel.textContent = `Form ID: ${formCode}`;
-
-    if (bankingMode === "ifb") {
-      badge.textContent = "Interest-Free Banking (IFB / Sharik)";
-      badge.classList.add("ifb");
-      logo.src = "sharik-logo.png";
-    } else {
-      badge.textContent = "Conventional Banking";
-      logo.src = "dashen-logo.png";
-    }
+const badge = document.getElementById("mode-badge");
+const logo = document.getElementById("bank-logo");
+const cardLogo = document.getElementById("card-logo");
+if (bankingMode === "ifb") {
+  badge.textContent = "Interest-Free Banking (IFB / Sharik)";
+  badge.classList.add("ifb");
+  logo.src = "sharik-logo.png";
+  if (cardLogo) {
+    cardLogo.src = "sharik-logo.png";
+    cardLogo.alt = "Sharik IFB Logo";
+  }
+} else {
+  badge.textContent = "Conventional Banking";
+  logo.src = "dashen-logo.png";
+  if (cardLogo) {
+    cardLogo.src = "dashen-logo.png";
+    cardLogo.alt = "Dashen Bank Logo";
+  }
+}
 
     document.getElementById("tx-date").valueAsDate = new Date();
 
