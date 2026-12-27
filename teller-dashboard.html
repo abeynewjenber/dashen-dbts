@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Teller Dashboard</title>
+  <style>
+    :root {
+      --primary: #0b2d6d;
+      --accent: #007a5e;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand img {
+      height: 42px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      font-size: 0.84rem;
+      background: #f1f5f9;
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: var(--text);
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 18px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .stat-card .label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-card .val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .pill.pending { background: #fef3c7; color: #92400e; }
+    .pill.processing { background: #dbeafe; color: #1e40af; }
+    .pill.completed { background: #d1fae5; color: #065f46; }
+    .pill.rejected { background: #fee2e2; color: #991b1b; }
+
+    .error-box {
+      display: none;
+      margin-bottom: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal {
+      background: var(--card);
+      border-radius: var(--radius);
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .modal h2 {
+      font-size: 1.2rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+    }
+
+    .detail-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .detail-item span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .sig-preview {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .sig-preview img {
+      max-width: 100%;
+      max-height: 180px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="dashen-logo.png" alt="Dashen Bank Logo" />
+      <div>
+        <h1>DBTS Teller Dashboard</h1>
+        <p>Live transaction queue &amp; verification</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="user-pill" id="user-email">Signed in</span>
+      <a class="btn" href="index.html">Customer Forms</a>
+      <button class="btn btn-primary" id="refresh-btn">Refresh</button>
+      <button class="btn" id="logout-btn">Sign Out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="error-box" id="error-box"></div>
+
+    <div class="stats">
+      <div class="stat-card"><div class="label">Total Requests</div><div class="val" id="stat-total">0</div></div>
+      <div class="stat-card"><div class="label">Pending</div><div class="val" id="stat-pending">0</div></div>
+      <div class="stat-card"><div class="label">Processing</div><div class="val" id="stat-processing">0</div></div>
+      <div class="stat-card"><div class="label">Completed</div><div class="val" id="stat-completed">0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input id="search-input" type="search" placeholder="Search queue # or National ID..." />
+      <select id="status-filter">
+        <option value="all">All Statuses</option>
+        <option value="pending">Pending</option>
+        <option value="processing">Processing</option>
+        <option value="completed">Completed</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <select id="mode-filter">
+        <option value="all">All Modes</option>
+        <option value="conventional">Conventional</option>
+        <option value="ifb">IFB / Sharik</option>
+      </select>
+      <select id="branch-filter">
+        <option value="all">All Branches</option>
+        <option value="Bole Medhanialem Branch">Bole Medhanialem Branch</option>
+        <option value="Mexico Branch">Mexico Branch</option>
+      </select>
+      <input id="teller-filter" type="text" placeholder="Filter by assigned teller..." />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Queue #</th>
+            <th>Mode</th>
+            <th>Form</th>
+            <th>National ID</th>
+            <th>Amount (ETB)</th>
+            <th>Branch / Teller</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="queue-body">
+          <tr><td colspan="8">Loading requests...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="detail-modal">
+    <div class="modal">
+      <h2 id="modal-title">Request Details</h2>
+      <div class="detail-grid" id="modal-details"></div>
+      <div class="sig-preview">
+        <div style="font-size:0.8rem;color:#64748b;margin-bottom:6px;">Customer Digital Signature</div>
+        <img id="modal-sig" alt="Customer Signature" />
+      </div>
+      <div class="field">
+        <label for="modal-status" style="display:block;font-size:0.86rem;font-weight:600;margin-bottom:6px;">Update Status</label>
+        <select id="modal-status">
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="completed">Completed</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="close-modal">Close</button>
+        <button class="btn btn-primary" id="save-status-btn">Save Status</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const cfg = window.DBTS_CONFIG || {};
+    const token = localStorage.getItem("dbts_access_token");
+    const userEmail = localStorage.getItem("dbts_user_email");
+
+    if (!token) {
+      window.location.href = "teller-login.html";
+    } else {
+      document.getElementById("user-email").textContent = userEmail || "Teller";
+    }
+
+    let requests = [];
+    let activeRecord = null;
+
+    const errorBox = document.getElementById("error-box");
+    const queueBody = document.getElementById("queue-body");
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.style.display = "block";
+    }
+
+    async function loadRequests() {
+      errorBox.style.display = "none";
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&order=created_at.desc`, {
+          headers: {
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${token}`
+          }
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("dbts_access_token");
+          window.location.href = "teller-login.html";
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(await res.text() || `HTTP ${res.status}`);
+        }
+
+        requests = await res.json();
+        updateStats();
+        renderTable();
+      } catch (err) {
+        showError(`Failed to load requests: ${err.message}`);
+        queueBody.innerHTML = '<tr><td colspan="8">Could not load queue.</td></tr>';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("stat-total").textContent = requests.length;
+      document.getElementById("stat-pending").textContent = requests.filter(r => r.status === "pending").length;
+      document.getElementById("stat-processing").textContent = requests.filter(r => r.status === "processing").length;
+      document.getElementById("stat-completed").textContent = requests.filter(r => r.status === "completed").length;
+    }
+
+    function renderTable() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const status = document.getElementById("status-filter").value;
+      const mode = document.getElementById("mode-filter").value;
+      const branch = document.getElementById("branch-filter").value;
+      const teller = document.getElementById("teller-filter").value.trim().toLowerCase();
+
+      const filtered = requests.filter((r) => {
+        const p = r.payload || {};
+        const rBranch = p.branch || "";
+        const rTeller = p.assigned_teller || "";
+        if (status !== "all" && r.status !== status) return false;
+        if (mode !== "all" && r.banking_mode !== mode) return false;
+        if (branch !== "all" && rBranch !== branch) return false;
+        if (teller && !rTeller.toLowerCase().includes(teller)) return false;
+        if (q) {
+          const hay = `${r.queue_number} ${r.national_id} ${p.account_holder || ""} ${p.ordering_name || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        queueBody.innerHTML = '<tr><td colspan="8">No matching requests.</td></tr>';
+        return;
+      }
+
+      queueBody.innerHTML = filtered.map((r) => {
+        const p = r.payload || {};
+        const amt = Number(p.amount_figure || 0).toFixed(2);
+        const branchTeller = [p.branch, p.assigned_teller].filter(Boolean).join(" • ") || "-";
+        return `
+          <tr>
+            <td><strong>${r.queue_number}</strong></td>
+            <td>${r.banking_mode.toUpperCase()}</td>
+            <td>${r.form_type} <span style="color:#64748b;">(${r.form_code})</span></td>
+            <td>${r.national_id}</td>
+            <td>${amt}</td>
+            <td>${branchTeller}</td>
+            <td><span class="pill ${r.status}">${r.status}</span></td>
+            <td><button class="btn" onclick="openModal(${r.id})">Inspect</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.openModal = function(id) {
+      const rec = requests.find((r) => r.id === id);
+      if (!rec) return;
+      activeRecord = rec;
+      const p = rec.payload || {};
+
+      document.getElementById("modal-title").textContent = `${rec.queue_number} — ${rec.form_type}`;
+      document.getElementById("modal-status").value = rec.status;
+      document.getElementById("modal-sig").src = rec.signature_data || "";
+
+      const entries = [
+        ["Banking Mode", rec.banking_mode.toUpperCase()],
+        ["Form Code", rec.form_code],
+        ["National ID", rec.national_id],
+        ["Branch", p.branch || "-"],
+        ["Assigned Teller", p.assigned_teller || "-"],
+        ["Amount (ETB)", Number(p.amount_figure || 0).toFixed(2)],
+        ["Customer / Holder", p.account_holder || p.ordering_name || "-"],
+        ["Account No.", p.account_no || p.debit_account || p.sender_account || "-"],
+        ["Beneficiary", p.beneficiary_name || "-"],
+        ["Narrative / Source", p.payment_narrative || p.source_proceeds || "-"]
+      ];
+
+      document.getElementById("modal-details").innerHTML = entries.map(([k, v]) => `
+        <div class="detail-item"><span>${k}</span><strong>${v}</strong></div>
+      `).join("");
+
+      document.getElementById("detail-modal").style.display = "flex";
+    };
+
+    document.getElementById("close-modal").addEventListener("click", () => {
+      document.getElementById("detail-modal").style.display = "none";
+      activeRecord = null;
+    });
+
+    document.getElementById("save-status-btn").addEventListener("click", async () => {
+      if (!activeRecord) return;
+      const newStatus = document.getElementById("modal-status").value;
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${activeRecord.id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${token}`,
+            "Prefer": "return=representation"
+          },
+          body: JSON.stringify({ status: newStatus })
+        });
+        if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
+        document.getElementById("detail-modal").style.display = "none";
+        await loadRequests();
+      } catch (err) {
+        showError(`Status update failed: ${err.message}`);
+      }
+    });
+
+    ["search-input", "status-filter", "mode-filter", "branch-filter", "teller-filter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderTable);
+      document.getElementById(id).addEventListener("change", renderTable);
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", loadRequests);
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("dbts_access_token");
+      localStorage.removeItem("dbts_user_email");
+      window.location.href = "teller-login.html";
+    });
+
+    loadRequests();
+  </script>
+</body>
+</html>
