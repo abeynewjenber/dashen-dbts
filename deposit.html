@@ -298,7 +298,7 @@
 <body>
   <header>
     <div class="brand">
-      <img id="bank-logo" src="assets/dashen-logo.png" alt="Dashen Bank Logo" />
+      <img id="bank-logo" src="dashen-logo.png" alt="Dashen Bank Logo" />
       <div>
         <h1>DBTS — Dashen Bank</h1>
         <p>Digital-Biometric Teller System</p>
@@ -315,18 +315,38 @@
       </div>
 
       <h2>Cash Deposit Request</h2>
-      <p class="subtitle">Complete the essential deposit details and cash denomination breakdown below to get your queue number.</p>
+      <p class="subtitle">Select your branch and teller, complete the deposit details and cash denomination breakdown, and get your queue number.</p>
 
       <form id="deposit-form">
         <div class="grid">
           <div class="field">
             <label for="branch">Branch *</label>
-            <input id="branch" name="branch" type="text" required placeholder="e.g., Bole Branch" />
+            <select id="branch" name="branch" required>
+              <option value="">-- Select Branch --</option>
+              <option value="Bole Medhanialem Branch">Bole Medhanialem Branch</option>
+              <option value="Mexico Branch">Mexico Branch</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assigned-teller">Select Employee / Teller *</label>
+            <select id="assigned-teller" name="assigned_teller" required disabled>
+              <option value="">-- Select Branch First --</option>
+            </select>
           </div>
 
           <div class="field">
             <label for="tx-date">Date *</label>
             <input id="tx-date" name="tx_date" type="date" required />
+          </div>
+
+          <div class="field">
+            <label for="account-type">Account Type *</label>
+            <select id="account-type" name="account_type" required>
+              <option value="Saving Account">Saving Account</option>
+              <option value="Current Account">Current Account</option>
+              <option value="Special Demand Deposit Account">Special Demand Deposit Account</option>
+            </select>
           </div>
 
           <div class="field full">
@@ -340,15 +360,6 @@
           </div>
 
           <div class="field">
-            <label for="account-type">Account Type *</label>
-            <select id="account-type" name="account_type" required>
-              <option value="Saving Account">Saving Account</option>
-              <option value="Current Account">Current Account</option>
-              <option value="Special Demand Deposit Account">Special Demand Deposit Account</option>
-            </select>
-          </div>
-
-          <div class="field">
             <label for="national-id">National ID Number (Fayda / FIN) *</label>
             <input id="national-id" name="national_id" type="text" required placeholder="Enter National ID number" />
           </div>
@@ -356,6 +367,11 @@
           <div class="field">
             <label for="amount-figure">Total Amount in Figures (ETB) *</label>
             <input id="amount-figure" name="amount_figure" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          </div>
+
+          <div class="field">
+            <label for="phone">Telephone Number *</label>
+            <input id="phone" name="phone" type="tel" required placeholder="+251 9..." />
           </div>
 
           <div class="field full">
@@ -371,11 +387,6 @@
           <div class="field">
             <label for="deposited-by">Deposited By (with Surname) *</label>
             <input id="deposited-by" name="deposited_by" type="text" required placeholder="Depositor full name" />
-          </div>
-
-          <div class="field">
-            <label for="phone">Telephone Number *</label>
-            <input id="phone" name="phone" type="tel" required placeholder="+251 9..." />
           </div>
 
           <!-- Denominations -->
@@ -440,13 +451,57 @@
     if (bankingMode === "ifb") {
       badge.textContent = "Interest-Free Banking (IFB / Sharik)";
       badge.classList.add("ifb");
-      logo.src = "assets/sharik-logo.png";
+      logo.src = "sharik-logo.png";
     } else {
       badge.textContent = "Conventional Banking";
-      logo.src = "assets/dashen-logo.png";
+      logo.src = "dashen-logo.png";
     }
 
     document.getElementById("tx-date").valueAsDate = new Date();
+
+    // Branch -> Teller roster
+    const branchEmployees = {
+      "Bole Medhanialem Branch": [
+        "Yohannes Geresu",
+        "Yonas Atnafie",
+        "Abeynew Jenber",
+        "Anteneh",
+        "Mekdelawit Demsew",
+        "Samrawit Tekalign"
+      ],
+      "Mexico Branch": [
+        "Teller 1 (Mexico Branch)",
+        "Teller 2 (Mexico Branch)",
+        "Teller 3 (Mexico Branch)"
+      ]
+    };
+
+    const branchSelect = document.getElementById("branch");
+    const tellerSelect = document.getElementById("assigned-teller");
+
+    branchSelect.addEventListener("change", () => {
+      const selectedBranch = branchSelect.value;
+      tellerSelect.innerHTML = "";
+
+      if (!selectedBranch || !branchEmployees[selectedBranch]) {
+        tellerSelect.disabled = true;
+        tellerSelect.innerHTML = '<option value="">-- Select Branch First --</option>';
+        return;
+      }
+
+      tellerSelect.disabled = false;
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "-- Select Employee / Teller --";
+      tellerSelect.appendChild(defaultOpt);
+
+      branchEmployees[selectedBranch].forEach((emp) => {
+        const opt = document.createElement("option");
+        opt.value = emp;
+        opt.textContent = emp;
+        tellerSelect.appendChild(opt);
+      });
+    });
 
     // Build denomination rows
     const denoms = [200, 100, 50, 10, 5, 1, 0.5, 0.25, 0.1, 0.05, 0.01];
@@ -593,7 +648,8 @@
         form_code: "CONV.C.D-01",
         national_id: data.get("national_id").trim(),
         payload: {
-          branch: data.get("branch").trim(),
+          branch: data.get("branch"),
+          assigned_teller: data.get("assigned_teller"),
           tx_date: data.get("tx_date"),
           account_holder: data.get("account_holder").trim(),
           account_no: data.get("account_no").trim(),
@@ -628,9 +684,11 @@
 
         document.getElementById("queue-number-display").textContent = queueNumber;
         document.getElementById("submitted-summary").textContent =
-          `${record.payload.account_holder} — ETB ${record.payload.amount_figure.toFixed(2)} (${bankingMode.toUpperCase()})`;
+          `${record.payload.branch} — Teller: ${record.payload.assigned_teller} — ETB ${record.payload.amount_figure.toFixed(2)} (${bankingMode.toUpperCase()})`;
         resultBox.style.display = "block";
         form.reset();
+        tellerSelect.disabled = true;
+        tellerSelect.innerHTML = '<option value="">-- Select Branch First --</option>';
         document.getElementById("tx-date").valueAsDate = new Date();
         recalcDenoms();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
