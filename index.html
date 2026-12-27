@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashen Bank — Digital-Biometric Teller System (DBTS)</title>
+  <style>
+    :root {
+      --primary: #0b2d6d;
+      --accent: #007a5e;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      height: 46px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .teller-btn {
+      text-decoration: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .teller-btn:hover {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    main {
+      flex: 1;
+      max-width: 960px;
+      width: 100%;
+      margin: 34px auto;
+      padding: 0 18px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .hero h2 {
+      font-size: 1.75rem;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Mode Selector */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .mode-card {
+      background: var(--card);
+      border: 2px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      text-align: left;
+    }
+
+    .mode-card img {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .mode-card strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .mode-card span {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .mode-card.active-conv {
+      border-color: var(--primary);
+      box-shadow: 0 6px 18px rgba(11, 45, 109, 0.12);
+    }
+
+    .mode-card.active-ifb {
+      border-color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 122, 94, 0.14);
+    }
+
+    /* Form Grid */
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .form-card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .form-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
+    .ifb-mode .form-card:hover {
+      border-color: var(--accent);
+    }
+
+    .form-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: var(--primary);
+      width: fit-content;
+    }
+
+    .ifb-mode .form-tag {
+      background: #d1fae5;
+      color: var(--accent);
+    }
+
+    .form-card h3 {
+      font-size: 1.08rem;
+      color: var(--primary);
+    }
+
+    .ifb-mode .form-card h3 {
+      color: var(--accent);
+    }
+
+    .form-card p {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .form-cta {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .ifb-mode .form-cta {
+      color: var(--accent);
+    }
+
+    footer {
+      background: var(--card);
+      border-top: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="header-logo" src="dashen-logo.png" alt="Dashen Bank Logo" />
+      <div>
+        <h1>DBTS — Dashen Bank</h1>
+        <p>Digital-Biometric Teller System</p>
+      </div>
+    </div>
+    <a class="teller-btn" href="teller-login.html">Teller Portal Login &rarr;</a>
+  </header>
+
+  <main id="app-main">
+    <div class="hero">
+      <h2>Digital Branch Transaction Forms</h2>
+      <p>Select your banking service mode, complete your form online, sign digitally, and receive a queue number for branch verification.</p>
+    </div>
+
+    <div class="section-title">1. Select Banking Mode</div>
+    <div class="mode-switch">
+      <button type="button" class="mode-card active-conv" id="btn-conv">
+        <img src="dashen-logo.png" alt="Dashen Bank Conventional" />
+        <div>
+          <strong>Conventional Banking</strong>
+          <span>Standard Dashen Bank vouchers</span>
+        </div>
+      </button>
+
+      <button type="button" class="mode-card" id="btn-ifb">
+        <img src="sharik-logo.png" alt="Sharik Interest-Free Banking" />
+        <div>
+          <strong>Interest-Free Banking (IFB / Sharik)</strong>
+          <span>Sharia-compliant Sharik vouchers</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="section-title">2. Choose a Transaction Form</div>
+    <div class="form-grid">
+      <a class="form-card" id="link-withdrawal" href="withdrawal.html?type=conventional">
+        <div>
+          <span class="form-tag">CONV.S.C.W-02</span>
+          <h3>Cash Withdrawal</h3>
+          <p>Request a saving account cash withdrawal with digital signature.</p>
+        </div>
+        <span class="form-cta">Open Form &rarr;</span>
+      </a>
+
+      <a class="form-card" id="link-deposit" href="deposit.html?type=conventional">
+        <div>
+          <span class="form-tag">CONV.C.D-01</span>
+          <h3>Cash Deposit</h3>
+          <p>Submit a cash deposit voucher with automatic denomination tallying.</p>
+        </div>
+        <span class="form-cta">Open Form &rarr;</span>
+      </a>
+
+      <a class="form-card" id="link-intra" href="intra-transfer.html?type=conventional">
+        <div>
+          <span class="form-tag">LT-05</span>
+          <h3>Intra-Bank Transfer</h3>
+          <p>Transfer funds between Dashen Bank accounts.</p>
+        </div>
+        <span class="form-cta">Open Form &rarr;</span>
+      </a>
+
+      <a class="form-card" id="link-inter" href="inter-transfer.html?type=conventional">
+        <div>
+          <span class="form-tag" id="rtgs-tag">RTGS/MT 103-1</span>
+          <h3>Inter-Bank Transfer (RTGS)</h3>
+          <p>Transfer funds to another bank with branch and teller selection.</p>
+        </div>
+        <span class="form-cta">Open Form &rarr;</span>
+      </a>
+    </div>
+  </main>
+
+  <footer>
+    <strong>Verification Notice:</strong> Customers may be required to verify their identity at the bank branch by presenting their fingerprint.
+  </footer>
+
+  <script>
+    const btnConv = document.getElementById("btn-conv");
+    const btnIfb = document.getElementById("btn-ifb");
+    const headerLogo = document.getElementById("header-logo");
+    const appMain = document.getElementById("app-main");
+    const rtgsTag = document.getElementById("rtgs-tag");
+
+    const links = {
+      withdrawal: document.getElementById("link-withdrawal"),
+      deposit: document.getElementById("link-deposit"),
+      intra: document.getElementById("link-intra"),
+      inter: document.getElementById("link-inter")
+    };
+
+    function setMode(mode) {
+      const isIfb = mode === "ifb";
+      btnConv.classList.toggle("active-conv", !isIfb);
+      btnIfb.classList.toggle("active-ifb", isIfb);
+      appMain.classList.toggle("ifb-mode", isIfb);
+      headerLogo.src = isIfb ? "sharik-logo.png" : "dashen-logo.png";
+      rtgsTag.textContent = isIfb ? "RTGS.S.C.C.T" : "RTGS/MT 103-1";
+
+      links.withdrawal.href = `withdrawal.html?type=${mode}`;
+      links.deposit.href = `deposit.html?type=${mode}`;
+      links.intra.href = `intra-transfer.html?type=${mode}`;
+      links.inter.href = `inter-transfer.html?type=${mode}`;
+    }
+
+    btnConv.addEventListener("click", () => setMode("conventional"));
+    btnIfb.addEventListener("click", () => setMode("ifb"));
+  </script>
+</body>
+</html>
