@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Inter-Bank Transfer (RTGS)</title>
+  <style>
+    :root {
+      --primary: #0b2d6d;
+      --accent: #007a5e;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    main {
+      flex: 1;
+      max-width: 840px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: var(--primary);
+    }
+
+    .badge.ifb {
+      background: #d1fae5;
+      color: var(--accent);
+    }
+
+    .form-code {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .section-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--primary);
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin: 18px 0 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(11, 45, 109, 0.2);
+      border-color: var(--primary);
+    }
+
+    .sig-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 170px;
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .sig-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn-clear {
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .queue-num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin: 6px 0;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      background: var(--card);
+      border-top: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="bank-logo" src="dashen-logo.png" alt="Dashen Bank Logo" />
+      <div>
+        <h1>DBTS — Dashen Bank</h1>
+        <p>Digital-Biometric Teller System</p>
+      </div>
+    </div>
+    <a class="back-link" href="index.html">&larr; Change Banking Type / Form</a>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="meta-row">
+        <span class="badge" id="mode-badge">Conventional Banking</span>
+        <span class="form-code" id="form-code-label">Form ID: RTGS/MT 103-1</span>
+      </div>
+
+      <h2>RTGS Customer Transfer Order (Inter-Bank)</h2>
+      <p class="subtitle">Transfer funds to another bank via RTGS/SCCT, select your branch and teller, and get your queue number.</p>
+
+      <form id="inter-transfer-form">
+        <div class="section-label">Branch, Teller &amp; Date</div>
+        <div class="grid">
+          <div class="field">
+            <label for="branch">Branch *</label>
+            <select id="branch" name="branch" required>
+              <option value="">-- Select Branch --</option>
+              <option value="Bole Medhanialem Branch">Bole Medhanialem Branch</option>
+              <option value="Mexico Branch">Mexico Branch</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assigned-teller">Select Employee / Teller *</label>
+            <select id="assigned-teller" name="assigned_teller" required disabled>
+              <option value="">-- Select Branch First --</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="tx-date">Date *</label>
+            <input id="tx-date" name="tx_date" type="date" required />
+          </div>
+        </div>
+
+        <div class="section-label">Ordering Customer Details</div>
+        <div class="grid">
+          <div class="field">
+            <label for="ordering-name">Ordering Customer's Name *</label>
+            <input id="ordering-name" name="ordering_name" type="text" required placeholder="Full name or firm name" />
+          </div>
+
+          <div class="field">
+            <label for="sender-account">Sender's Account Number *</label>
+            <input id="sender-account" name="sender_account" type="text" required placeholder="Sender A/C No." />
+          </div>
+
+          <div class="field">
+            <label for="national-id">National ID Number (Fayda / FIN) *</label>
+            <input id="national-id" name="national_id" type="text" required placeholder="Enter National ID number" />
+          </div>
+
+          <div class="field">
+            <label for="customer-phone">Telephone Number *</label>
+            <input id="customer-phone" name="customer_phone" type="tel" required placeholder="+251 9..." />
+          </div>
+
+          <div class="field full">
+            <label for="customer-address">Address *</label>
+            <input id="customer-address" name="customer_address" type="text" required placeholder="Sub-city, Woreda, City" />
+          </div>
+        </div>
+
+        <div class="section-label">Beneficiary &amp; Receiving Bank Details</div>
+        <div class="grid">
+          <div class="field">
+            <label for="beneficiary-name">Beneficiary's Name *</label>
+            <input id="beneficiary-name" name="beneficiary_name" type="text" required placeholder="Beneficiary full name" />
+          </div>
+
+          <div class="field">
+            <label for="beneficiary-account">A/C No. of Beneficiary *</label>
+            <input id="beneficiary-account" name="beneficiary_account" type="text" required placeholder="Beneficiary account number" />
+          </div>
+
+          <div class="field">
+            <label for="beneficiary-bank">Account with Institution / Bank *</label>
+            <input id="beneficiary-bank" name="beneficiary_bank" type="text" required placeholder="e.g., Commercial Bank of Ethiopia" />
+          </div>
+
+          <div class="field">
+            <label for="beneficiary-branch">Beneficiary's Bank Branch *</label>
+            <input id="beneficiary-branch" name="beneficiary_branch" type="text" required placeholder="Branch name" />
+          </div>
+
+          <div class="field">
+            <label for="beneficiary-phone">Beneficiary's Telephone No. *</label>
+            <input id="beneficiary-phone" name="beneficiary_phone" type="tel" required placeholder="+251 9..." />
+          </div>
+        </div>
+
+        <div class="section-label">Instructed Amount &amp; Narrative</div>
+        <div class="grid">
+          <div class="field">
+            <label for="amount-figure">Instructed Amount in Figures (ETB) *</label>
+            <input id="amount-figure" name="amount_figure" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          </div>
+
+          <div class="field full">
+            <label for="amount-words">Instructed Amount in Words (ETB) *</label>
+            <input id="amount-words" name="amount_words" type="text" required placeholder="e.g., Fifty Thousand Birr Only" />
+          </div>
+
+          <div class="field full">
+            <label for="payment-narrative">Payment Narrative *</label>
+            <textarea id="payment-narrative" name="payment_narrative" required placeholder="Purpose of transfer (charges may be debited from ordering account)"></textarea>
+          </div>
+        </div>
+
+        <div class="field full">
+          <label>Signature of the Customer *</label>
+          <div class="sig-box">
+            <canvas id="signature-pad"></canvas>
+            <div class="sig-actions">
+              <span>Sign above using finger, stylus, or mouse</span>
+              <button type="button" class="btn-clear" id="clear-sig">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">Submit &amp; Get Queue Number</button>
+
+        <div class="error-box" id="error-box"></div>
+        <div class="result-box" id="result-box">
+          <div>Request submitted successfully. Present this queue number to the teller:</div>
+          <div class="queue-num" id="queue-number-display"></div>
+          <div id="submitted-summary"></div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    <strong>Verification Notice:</strong> Customers may be required to verify their identity at the bank branch by presenting their fingerprint.
+  </footer>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const bankingMode = params.get("type") === "ifb" ? "ifb" : "conventional";
+    const formCode = bankingMode === "ifb" ? "RTGS.S.C.C.T" : "RTGS/MT 103-1";
+
+    const badge = document.getElementById("mode-badge");
+    const logo = document.getElementById("bank-logo");
+    const codeLabel = document.getElementById("form-code-label");
+    codeLabel.textContent = `Form ID: ${formCode}`;
+
+    if (bankingMode === "ifb") {
+      badge.textContent = "Interest-Free Banking (IFB / Sharik)";
+      badge.classList.add("ifb");
+      logo.src = "sharik-logo.png";
+    } else {
+      badge.textContent = "Conventional Banking";
+      logo.src = "dashen-logo.png";
+    }
+
+    document.getElementById("tx-date").valueAsDate = new Date();
+
+    // Branch -> Teller roster
+    const branchEmployees = {
+      "Bole Medhanialem Branch": [
+        "Yohannes Geresu",
+        "Yonas Atnafie",
+        "Abeynew Jenber",
+        "Anteneh",
+        "Mekdelawit Demsew",
+        "Samrawit Tekalign"
+      ],
+      "Mexico Branch": [
+        "Teller 1 (Mexico Branch)",
+        "Teller 2 (Mexico Branch)",
+        "Teller 3 (Mexico Branch)"
+      ]
+    };
+
+    const branchSelect = document.getElementById("branch");
+    const tellerSelect = document.getElementById("assigned-teller");
+
+    branchSelect.addEventListener("change", () => {
+      const selectedBranch = branchSelect.value;
+      tellerSelect.innerHTML = "";
+
+      if (!selectedBranch || !branchEmployees[selectedBranch]) {
+        tellerSelect.disabled = true;
+        tellerSelect.innerHTML = '<option value="">-- Select Branch First --</option>';
+        return;
+      }
+
+      tellerSelect.disabled = false;
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "-- Select Employee / Teller --";
+      tellerSelect.appendChild(defaultOpt);
+
+      branchEmployees[selectedBranch].forEach((emp) => {
+        const opt = document.createElement("option");
+        opt.value = emp;
+        opt.textContent = emp;
+        tellerSelect.appendChild(opt);
+      });
+    });
+
+    // Signature pad setup
+    const canvas = document.getElementById("signature-pad");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+    let hasSignature = false;
+
+    function resizeCanvas() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      const snapshot = hasSignature ? canvas.toDataURL() : null;
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#0f172a";
+      if (snapshot) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = snapshot;
+      }
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const point = e.touches ? e.touches[0] : e;
+      return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      hasSignature = true;
+    }
+
+    function endDraw() {
+      drawing = false;
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("clear-sig").addEventListener("click", () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSignature = false;
+    });
+
+    function generateQueueNumber(mode) {
+      const prefix = mode === "ifb" ? "DBTS-IFB-RTGS" : "DBTS-CONV-RTGS";
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `${prefix}-${rand}`;
+    }
+
+    const form = document.getElementById("inter-transfer-form");
+    const errorBox = document.getElementById("error-box");
+    const resultBox = document.getElementById("result-box");
+    const submitBtn = document.getElementById("submit-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      resultBox.style.display = "none";
+
+      if (!hasSignature) {
+        errorBox.textContent = "Please provide the customer's digital signature before submitting.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      const cfg = window.DBTS_CONFIG || {};
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY.includes("PASTE_")) {
+        errorBox.textContent = "Supabase configuration is missing in js/supabase-config.js.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      const queueNumber = generateQueueNumber(bankingMode);
+      const data = new FormData(form);
+
+      const record = {
+        queue_number: queueNumber,
+        banking_mode: bankingMode,
+        form_type: "Inter-Bank Transfer (RTGS)",
+        form_code: formCode,
+        national_id: data.get("national_id").trim(),
+        payload: {
+          branch: data.get("branch"),
+          assigned_teller: data.get("assigned_teller"),
+          tx_date: data.get("tx_date"),
+          ordering_name: data.get("ordering_name").trim(),
+          sender_account: data.get("sender_account").trim(),
+          customer_phone: data.get("customer_phone").trim(),
+          customer_address: data.get("customer_address").trim(),
+          beneficiary_name: data.get("beneficiary_name").trim(),
+          beneficiary_account: data.get("beneficiary_account").trim(),
+          beneficiary_bank: data.get("beneficiary_bank").trim(),
+          beneficiary_branch: data.get("beneficiary_branch").trim(),
+          beneficiary_phone: data.get("beneficiary_phone").trim(),
+          amount_figure: Number(data.get("amount_figure")),
+          amount_words: data.get("amount_words").trim(),
+          payment_narrative: data.get("payment_narrative").trim()
+        },
+        signature_data: canvas.toDataURL("image/png"),
+        status: "pending"
+      };
+
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}`,
+            "Prefer": "return=representation"
+          },
+          body: JSON.stringify(record)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(errText || `HTTP ${res.status}`);
+        }
+
+        document.getElementById("queue-number-display").textContent = queueNumber;
+        document.getElementById("submitted-summary").textContent =
+          `${record.payload.branch} — Teller: ${record.payload.assigned_teller} — ETB ${record.payload.amount_figure.toFixed(2)} (${bankingMode.toUpperCase()})`;
+        resultBox.style.display = "block";
+        form.reset();
+        tellerSelect.disabled = true;
+        tellerSelect.innerHTML = '<option value="">-- Select Branch First --</option>';
+        document.getElementById("tx-date").valueAsDate = new Date();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasSignature = false;
+      } catch (err) {
+        errorBox.textContent = `Could not submit request: ${err.message}`;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit & Get Queue Number";
+      }
+    });
+  </script>
+</body>
+</html>
