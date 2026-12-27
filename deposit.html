@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Cash Deposit Request</title>
+  <style>
+    :root {
+      --primary: #0b2d6d;
+      --accent: #007a5e;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1c2434;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .back-link {
+      text-decoration: none;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    main {
+      flex: 1;
+      max-width: 820px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dbeafe;
+      color: var(--primary);
+    }
+
+    .badge.ifb {
+      background: #d1fae5;
+      color: var(--accent);
+    }
+
+    .form-code {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    h2 {
+      font-size: 1.4rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid rgba(11, 45, 109, 0.2);
+      border-color: var(--primary);
+    }
+
+    /* Denomination Table */
+    .denom-wrap {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    td input[type="number"] {
+      padding: 6px 8px;
+      font-size: 0.9rem;
+      max-width: 110px;
+    }
+
+    .total-row td {
+      background: #f0f4ff;
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: none;
+    }
+
+    .sig-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 170px;
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .sig-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn-clear {
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 10px;
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .queue-num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin: 6px 0;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 10px;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      font-size: 0.9rem;
+    }
+
+    footer {
+      background: var(--card);
+      border-top: 1px solid #e2e8f0;
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="bank-logo" src="assets/dashen-logo.png" alt="Dashen Bank Logo" />
+      <div>
+        <h1>DBTS — Dashen Bank</h1>
+        <p>Digital-Biometric Teller System</p>
+      </div>
+    </div>
+    <a class="back-link" href="index.html">&larr; Change Banking Type / Form</a>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="meta-row">
+        <span class="badge" id="mode-badge">Conventional Banking</span>
+        <span class="form-code">Form ID: CONV.C.D-01</span>
+      </div>
+
+      <h2>Cash Deposit Request</h2>
+      <p class="subtitle">Complete the essential deposit details and cash denomination breakdown below to get your queue number.</p>
+
+      <form id="deposit-form">
+        <div class="grid">
+          <div class="field">
+            <label for="branch">Branch *</label>
+            <input id="branch" name="branch" type="text" required placeholder="e.g., Bole Branch" />
+          </div>
+
+          <div class="field">
+            <label for="tx-date">Date *</label>
+            <input id="tx-date" name="tx_date" type="date" required />
+          </div>
+
+          <div class="field full">
+            <label for="account-holder">Name of Account Holder (with Surname) *</label>
+            <input id="account-holder" name="account_holder" type="text" required placeholder="Full name" />
+          </div>
+
+          <div class="field">
+            <label for="account-no">Account Number *</label>
+            <input id="account-no" name="account_no" type="text" required placeholder="Enter account number" />
+          </div>
+
+          <div class="field">
+            <label for="account-type">Account Type *</label>
+            <select id="account-type" name="account_type" required>
+              <option value="Saving Account">Saving Account</option>
+              <option value="Current Account">Current Account</option>
+              <option value="Special Demand Deposit Account">Special Demand Deposit Account</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="national-id">National ID Number (Fayda / FIN) *</label>
+            <input id="national-id" name="national_id" type="text" required placeholder="Enter National ID number" />
+          </div>
+
+          <div class="field">
+            <label for="amount-figure">Total Amount in Figures (ETB) *</label>
+            <input id="amount-figure" name="amount_figure" type="number" step="0.01" min="0.01" required placeholder="0.00" />
+          </div>
+
+          <div class="field full">
+            <label for="amount-words">Amount in Words (ETB) *</label>
+            <input id="amount-words" name="amount_words" type="text" required placeholder="e.g., Ten Thousand Birr Only" />
+          </div>
+
+          <div class="field">
+            <label for="source-proceeds">Source of Proceeds *</label>
+            <input id="source-proceeds" name="source_proceeds" type="text" required placeholder="e.g., Business Sales, Salary" />
+          </div>
+
+          <div class="field">
+            <label for="deposited-by">Deposited By (with Surname) *</label>
+            <input id="deposited-by" name="deposited_by" type="text" required placeholder="Depositor full name" />
+          </div>
+
+          <div class="field">
+            <label for="phone">Telephone Number *</label>
+            <input id="phone" name="phone" type="tel" required placeholder="+251 9..." />
+          </div>
+
+          <!-- Denominations -->
+          <div class="field full">
+            <label>Cash Denominations Breakdown (Optional — auto-fills Total)</label>
+            <div class="denom-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Denomination (ETB)</th>
+                    <th>Count / Pieces</th>
+                    <th>Subtotal (ETB)</th>
+                  </tr>
+                </thead>
+                <tbody id="denom-body"></tbody>
+                <tfoot>
+                  <tr class="total-row">
+                    <td colspan="2">Total from Denominations</td>
+                    <td id="denom-total">0.00</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Signature -->
+          <div class="field full">
+            <label>Depositor Digital Signature *</label>
+            <div class="sig-box">
+              <canvas id="signature-pad"></canvas>
+              <div class="sig-actions">
+                <span>Sign above using finger, stylus, or mouse</span>
+                <button type="button" class="btn-clear" id="clear-sig">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">Submit &amp; Get Queue Number</button>
+
+        <div class="error-box" id="error-box"></div>
+        <div class="result-box" id="result-box">
+          <div>Request submitted successfully. Present this queue number to the teller:</div>
+          <div class="queue-num" id="queue-number-display"></div>
+          <div id="submitted-summary"></div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    <strong>Verification Notice:</strong> Customers may be required to verify their identity at the bank branch by presenting their fingerprint.
+  </footer>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const bankingMode = params.get("type") === "ifb" ? "ifb" : "conventional";
+
+    const badge = document.getElementById("mode-badge");
+    const logo = document.getElementById("bank-logo");
+    if (bankingMode === "ifb") {
+      badge.textContent = "Interest-Free Banking (IFB / Sharik)";
+      badge.classList.add("ifb");
+      logo.src = "assets/sharik-logo.png";
+    } else {
+      badge.textContent = "Conventional Banking";
+      logo.src = "assets/dashen-logo.png";
+    }
+
+    document.getElementById("tx-date").valueAsDate = new Date();
+
+    // Build denomination rows
+    const denoms = [200, 100, 50, 10, 5, 1, 0.5, 0.25, 0.1, 0.05, 0.01];
+    const denomBody = document.getElementById("denom-body");
+    const denomTotalEl = document.getElementById("denom-total");
+    const amountFigureInput = document.getElementById("amount-figure");
+
+    denoms.forEach((d) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${d.toFixed(d < 1 ? 2 : 0)} x</td>
+        <td><input type="number" min="0" step="1" class="denom-count" data-value="${d}" placeholder="0" /></td>
+        <td class="denom-sub">0.00</td>
+      `;
+      denomBody.appendChild(tr);
+    });
+
+    function recalcDenoms() {
+      let total = 0;
+      document.querySelectorAll("#denom-body tr").forEach((tr) => {
+        const input = tr.querySelector(".denom-count");
+        const val = parseFloat(input.dataset.value);
+        const count = parseInt(input.value, 10) || 0;
+        const sub = val * count;
+        tr.querySelector(".denom-sub").textContent = sub.toFixed(2);
+        total += sub;
+      });
+      denomTotalEl.textContent = total.toFixed(2);
+      if (total > 0) {
+        amountFigureInput.value = total.toFixed(2);
+      }
+    }
+
+    denomBody.addEventListener("input", recalcDenoms);
+
+    // Signature pad setup
+    const canvas = document.getElementById("signature-pad");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+    let hasSignature = false;
+
+    function resizeCanvas() {
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      const rect = canvas.getBoundingClientRect();
+      const snapshot = hasSignature ? canvas.toDataURL() : null;
+      canvas.width = rect.width * ratio;
+      canvas.height = rect.height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#0f172a";
+      if (snapshot) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = snapshot;
+      }
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const point = e.touches ? e.touches[0] : e;
+      return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      hasSignature = true;
+    }
+
+    function endDraw() {
+      drawing = false;
+    }
+
+    canvas.addEventListener("mousedown", startDraw);
+    canvas.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+    canvas.addEventListener("touchstart", startDraw, { passive: false });
+    canvas.addEventListener("touchmove", moveDraw, { passive: false });
+    window.addEventListener("touchend", endDraw);
+
+    document.getElementById("clear-sig").addEventListener("click", () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hasSignature = false;
+    });
+
+    function generateQueueNumber(mode) {
+      const prefix = mode === "ifb" ? "DBTS-IFB-DP" : "DBTS-CONV-DP";
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `${prefix}-${rand}`;
+    }
+
+    const form = document.getElementById("deposit-form");
+    const errorBox = document.getElementById("error-box");
+    const resultBox = document.getElementById("result-box");
+    const submitBtn = document.getElementById("submit-btn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBox.style.display = "none";
+      resultBox.style.display = "none";
+
+      if (!hasSignature) {
+        errorBox.textContent = "Please provide your digital signature before submitting.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      const cfg = window.DBTS_CONFIG || {};
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_ANON_KEY.includes("PASTE_")) {
+        errorBox.textContent = "Supabase configuration is missing in js/supabase-config.js.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      const denominations = {};
+      document.querySelectorAll(".denom-count").forEach((input) => {
+        const count = parseInt(input.value, 10) || 0;
+        if (count > 0) denominations[input.dataset.value] = count;
+      });
+
+      const queueNumber = generateQueueNumber(bankingMode);
+      const data = new FormData(form);
+      const record = {
+        queue_number: queueNumber,
+        banking_mode: bankingMode,
+        form_type: "Cash Deposit",
+        form_code: "CONV.C.D-01",
+        national_id: data.get("national_id").trim(),
+        payload: {
+          branch: data.get("branch").trim(),
+          tx_date: data.get("tx_date"),
+          account_holder: data.get("account_holder").trim(),
+          account_no: data.get("account_no").trim(),
+          account_type: data.get("account_type"),
+          amount_figure: Number(data.get("amount_figure")),
+          amount_words: data.get("amount_words").trim(),
+          source_proceeds: data.get("source_proceeds").trim(),
+          deposited_by: data.get("deposited_by").trim(),
+          phone: data.get("phone").trim(),
+          denominations
+        },
+        signature_data: canvas.toDataURL("image/png"),
+        status: "pending"
+      };
+
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${cfg.SUPABASE_ANON_KEY}`,
+            "Prefer": "return=representation"
+          },
+          body: JSON.stringify(record)
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(errText || `HTTP ${res.status}`);
+        }
+
+        document.getElementById("queue-number-display").textContent = queueNumber;
+        document.getElementById("submitted-summary").textContent =
+          `${record.payload.account_holder} — ETB ${record.payload.amount_figure.toFixed(2)} (${bankingMode.toUpperCase()})`;
+        resultBox.style.display = "block";
+        form.reset();
+        document.getElementById("tx-date").valueAsDate = new Date();
+        recalcDenoms();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasSignature = false;
+      } catch (err) {
+        errorBox.textContent = `Could not submit request: ${err.message}`;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit & Get Queue Number";
+      }
+    });
+  </script>
+</body>
+</html>
