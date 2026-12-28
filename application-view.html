@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Full Customer Application</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard-header">
+      <div class="meta-brand">
+        <img src="dashen-logo.png" alt="Dashen Bank Logo" style="height: 32px;" />
+        <h2>Full Customer Application</h2>
+      </div>
+      <div>
+        <button type="button" onclick="window.print()">Print / Save PDF</button>
+        <button type="button" onclick="window.close()">Close</button>
+      </div>
+    </header>
+
+    <p id="status-msg" role="alert">Loading application...</p>
+    <section id="app-details"></section>
+  </main>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const requestId = params.get("id");
+    const viewerRole = params.get("role") || "staff";
+
+    const statusMsg = document.getElementById("status-msg");
+    const detailsEl = document.getElementById("app-details");
+
+    function formatLabel(key) {
+      return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    async function loadApplication() {
+      if (!requestId) {
+        statusMsg.textContent = "Missing application ID.";
+        return;
+      }
+
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      if (!sessionData?.session?.user) {
+        statusMsg.textContent = "Please sign in first to view this application.";
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("dbts_requests")
+        .select("*")
+        .eq("id", requestId)
+        .single();
+
+      if (error || !data) {
+        statusMsg.textContent = "Could not load application: " + (error?.message || "Not found");
+        return;
+      }
+
+      statusMsg.textContent = `Viewing as ${viewerRole.toUpperCase()} — Status: ${data.status || "unknown"}`;
+
+      const rows = Object.entries(data)
+        .map(([key, value]) => {
+          const displayVal = value === null || value === "" ? "—" : String(value);
+          return `<tr><th>${formatLabel(key)}</th><td>${displayVal}</td></tr>`;
+        })
+        .join("");
+
+      detailsEl.innerHTML = `<table class="app-table"><tbody>${rows}</tbody></table>`;
+    }
+
+    loadApplication();
+  </script>
+</body>
+</html>
