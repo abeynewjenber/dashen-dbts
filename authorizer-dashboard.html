@@ -258,50 +258,89 @@ function renderRows() {
       }).join('');
     }
 window.openInspect = function(id) {
-      const row = currentRows.find(r => String(r.id) === String(id));
-      if (!row) return;
-      activeId = row.id;
+  const row = currentRows.find(r => String(r.id) === String(id));
+  if (!row) return;
+  activeId = row.id;
 
-      const d = row.payload || row.details || row.form_data || {};
-      const pick = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '-';
+  const d = (row.payload && typeof row.payload === 'object')
+    ? row.payload
+    : (row.details || row.form_data || {});
 
-      const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
-      const queueLabel = pick(row.queue_number, row.id);
-      document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
-        ? `${queueLabel} — ${formTitle}`
-        : `Queue #${queueLabel}`;
+  const pick = (...vals) => {
+    const found = vals.find(v => v !== undefined && v !== null && String(v).trim() !== '');
+    return found === undefined ? '-' : found;
+  };
 
-const amountFormatted = Number(d.amount_figure || 0).toFixed(2);
-      const fields = [
-        ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
-        ['Form Code', pick(row.form_code, d.form_code)],
-        ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
-        ['Branch', pick(row.branch, d.branch, d.branch_name)],
-        ['Approved By (Teller)', pick(row.assigned_teller, row.teller_name, row.approved_by, d.assigned_teller, d.teller_name)],
-        ['Amount (ETB)', amountFormatted],
-        ['Customer / Holder', pick(row.customer_name, row.account_holder, d.customer_name, d.account_holder, d.full_name, d.name)],
-        ['Account No.', pick(row.account_number, row.account_no, d.account_number, d.account_no, d.debit_account)],
-        ['Beneficiary', pick(row.beneficiary, row.beneficiary_name, d.beneficiary, d.beneficiary_name)],
-        ['Narrative / Source', pick(d.payment_narrative, d.source_proceeds, row.narrative)]
-      ];
+  const formatLabel = (key) => String(key)
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\bfan\b/gi, 'FAN')
+    .replace(/\brtgs\b/gi, 'RTGS')
+    .replace(/\betb\b/gi, 'ETB')
+    .replace(/\b\w/g, ch => ch.toUpperCase());
 
-      document.getElementById('modal-details').innerHTML = fields.map(([k, v]) => `
-        <div class="card"><small>${k}</small><strong>${v}</strong></div>
-      `).join('');
+  const formatValue = (key, val) => {
+    if (val === null || val === undefined || String(val).trim() === '') return '-';
+    if (Array.isArray(val) || typeof val === 'object') return JSON.stringify(val);
+    if (key === 'amount_figure' && !Number.isNaN(Number(val))) {
+      return Number(val).toFixed(2);
+    }
+    return String(val);
+  };
 
-      const sig = row.signature_data || d.signature || d.signature_data || row.signature;
-      const sigWrap = document.getElementById('modal-sig-wrap');
-      if (sig) {
-        document.getElementById('modal-sig').src = sig;
-        sigWrap.style.display = 'block';
-      } else {
-        sigWrap.style.display = 'none';
-      }
+  const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
+  const queueLabel = pick(row.queue_number, row.id);
+  document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
+    ? `${queueLabel} — ${formTitle}`
+    : `Queue #${queueLabel}`;
 
-      document.getElementById('auth-status').value = 'authorized';
-      document.getElementById('inspect-modal').classList.add('open');
-    };
+  const rawAmount = pick(d.amount_figure, row.amount, d.amount, d.amount_etb);
+  const amountFormatted = rawAmount !== '-' && !Number.isNaN(Number(rawAmount))
+    ? Number(rawAmount).toFixed(2)
+    : String(rawAmount);
 
+  // 1. Core header/summary fields (always shown first)
+  const coreFields = [
+    ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
+    ['Form Code', pick(row.form_code, d.form_code)],
+    ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
+    ['Branch', pick(row.branch, d.branch, d.branch_name)],
+    ['Approved By (Teller)', pick(row.assigned_teller, row.teller_name, row.approved_by, d.assigned_teller, d.teller_name)],
+    ['Amount (ETB)', amountFormatted]
+  ];
+
+  // Keys already covered above or rendered separately (avoid duplicates / base64 clutter)
+  const skipKeys = new Set([
+    'mode', 'banking_mode', 'form_code', 'form_name', 'form_type', 'form_title',
+    'national_id', 'fan_number', 'branch', 'branch_name',
+    'assigned_teller', 'teller_name', 'approved_by',
+    'amount_figure', 'amount', 'amount_etb',
+    'signature', 'signature_data', 'customer_signature'
+  ]);
+
+  // 2. Every remaining customer-submitted payload field
+  const payloadFields = Object.entries(d)
+    .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== '')
+    .map(([k, v]) => [formatLabel(k), formatValue(k, v)]);
+
+  const allFields = [...coreFields, ...payloadFields];
+
+  document.getElementById('modal-details').innerHTML = allFields.map(([k, v]) => `
+    <div class="card"><small>${k}</small><strong>${v}</strong></div>
+  `).join('');
+
+  const sig = row.signature_data || d.signature || d.signature_data || d.customer_signature || row.signature;
+  const sigWrap = document.getElementById('modal-sig-wrap');
+  if (sig) {
+    document.getElementById('modal-sig').src = sig;
+    sigWrap.style.display = 'block';
+  } else {
+    sigWrap.style.display = 'none';
+  }
+
+  document.getElementById('auth-status').value = 'authorized';
+  document.getElementById('inspect-modal').classList.add('open');
+};
     document.getElementById('close-modal-btn').addEventListener('click', () => {
       document.getElementById('inspect-modal').classList.remove('open');
       activeId = null;
