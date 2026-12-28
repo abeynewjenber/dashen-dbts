@@ -238,6 +238,7 @@ function renderRows() {
         const formLabel = `${row.form_name || row.form_type || ''} (${row.form_code || '-'})`.trim();
         const fan = row.national_id || d.national_id || d.fan_number || '-';
         const amount = Number(d.amount_figure || 0).toFixed(2);
+        const branchTeller = [
           row.branch || d.branch || '-',
           row.assigned_teller || row.teller_name || d.assigned_teller || ''
         ].filter(Boolean).join(' • ');
@@ -256,7 +257,6 @@ function renderRows() {
         `;
       }).join('');
     }
-
 window.openInspect = function(id) {
       const row = currentRows.find(r => String(r.id) === String(id));
       if (!row) return;
