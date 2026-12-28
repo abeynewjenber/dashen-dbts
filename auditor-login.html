@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Auditor Login</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="auth-card">
+    <img src="dashen-logo.png" alt="Dashen Bank Logo" class="auth-logo" />
+    <h2>Auditor Portal Login</h2>
+    <form id="auditor-login-form">
+      <label for="email">Staff Email</label>
+      <input id="email" type="email" required autocomplete="username" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password" />
+
+      <button type="submit">Sign In</button>
+      <p id="login-error" role="alert"></p>
+    </form>
+  </main>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const form = document.getElementById("auditor-login-form");
+    const errEl = document.getElementById("login-error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.textContent = "";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = error.message;
+        return;
+      }
+
+      const { data: staff, error: roleErr } = await supabaseClient
+        .from("dbts_staff_roles")
+        .select("role")
+        .eq("user_id", data.user.id)
+        .single();
+
+      if (roleErr || staff?.role !== "auditor") {
+        await supabaseClient.auth.signOut();
+        errEl.textContent = "Not authorized as an Auditor.";
+        return;
+      }
+
+      window.location.href = "auditor-dashboard.html";
+    });
+  </script>
+</body>
+</html>
