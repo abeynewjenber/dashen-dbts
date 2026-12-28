@@ -4,6 +4,57 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DBTS — Authorizer Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f3f6fa;
+      color: #0b2545;
+      padding: 32px 20px;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(11, 37, 69, 0.08);
+    }
+    h1 { font-size: 24px; margin-bottom: 12px; color: #00205b; }
+    p { font-size: 14px; color: #475569; margin-bottom: 18px; }
+    #status-msg { color: #b91c1c; font-weight: 500; margin-bottom: 12px; }
+    button {
+      background-color: #00205b;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover { background-color: #001742; }
+    #logout-btn { margin-bottom: 16px; background-color: #e2e8f0; color: #0b2545; }
+    #logout-btn:hover { background-color: #cbd5e1; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    th {
+      background-color: #f8fafc;
+      color: #00205b;
+      font-weight: 600;
+    }
+    a { color: #0052cc; text-decoration: none; font-weight: 500; }
+    a:hover { text-decoration: underline; }
+  </style>
 </head>
 <body>
   <main class="dashboard">
