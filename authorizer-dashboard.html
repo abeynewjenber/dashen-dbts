@@ -227,19 +227,30 @@
       }
     }
 
-    function renderRows() {
+function renderRows() {
       if (!currentRows.length) {
-        tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">No teller-approved applications waiting.</td></tr>';
         return;
       }
       tbody.innerHTML = currentRows.map((row) => {
-        const details = row.payload || row.details || {};
-        const name = details.full_name || details.customer_name || row.national_id || '-';
+        const d = row.payload || row.details || row.form_data || {};
+        const mode = String(row.mode || row.banking_mode || d.mode || '-').toUpperCase();
+        const formLabel = `${row.form_name || row.form_type || ''} (${row.form_code || '-'})`.trim();
+        const fan = row.national_id || d.national_id || d.fan_number || '-';
+        const amount = row.amount || d.amount || d.amount_etb || d.withdrawal_amount || d.deposit_amount || '-';
+        const branchTeller = [
+          row.branch || d.branch || '-',
+          row.assigned_teller || row.teller_name || d.assigned_teller || ''
+        ].filter(Boolean).join(' • ');
+
         return `
           <tr>
             <td><strong>${row.queue_number || row.id}</strong></td>
-            <td>${row.form_code || row.form_type || '-'}</td>
-            <td>${name}</td>
+            <td>${mode}</td>
+            <td>${formLabel}</td>
+            <td>${fan}</td>
+            <td>${amount}</td>
+            <td>${branchTeller}</td>
             <td><span class="badge">${row.status}</span></td>
             <td><button onclick="openInspect('${row.id}')">Inspect</button></td>
           </tr>
