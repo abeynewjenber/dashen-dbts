@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Authorizer Login</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="auth-card">
+    <img src="dashen-logo.png" alt="Dashen Bank Logo" class="auth-logo" />
+    <h2>Authorizer Portal Login</h2>
+    <p class="subtitle">Sign in to review teller-approved requests and authorize transactions.</p>
+
+    <form id="authorizer-login-form">
+      <label for="email">Staff Email</label>
+      <input id="email" type="email" required autocomplete="username" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" required autocomplete="current-password" />
+
+      <button type="submit">Sign In as Authorizer</button>
+      <p id="login-error" class="error-msg" role="alert"></p>
+    </form>
+  </main>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    const form = document.getElementById("authorizer-login-form");
+    const errEl = document.getElementById("login-error");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.textContent = "";
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        errEl.textContent = error.message;
+        return;
+      }
+
+      const { data: staff, error: roleErr } = await supabaseClient
+        .from("dbts_staff_roles")
+        .select("role")
+        .eq("user_id", data.user.id)
+        .single();
+
+      if (roleErr || staff?.role !== "authorizer") {
+        await supabaseClient.auth.signOut();
+        errEl.textContent = "Access denied: this account is not registered as an Authorizer.";
+        return;
+      }
+
+      window.location.href = "authorizer-dashboard.html";
+    });
+  </script>
+</body>
+</html>
