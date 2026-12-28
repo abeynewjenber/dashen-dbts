@@ -404,7 +404,51 @@ function showError(msg) {
       }
       return String(val);
     }
+function renderTable() {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const status = document.getElementById("status-filter").value;
+      const mode = document.getElementById("mode-filter").value;
+      const branch = document.getElementById("branch-filter").value;
+      const teller = document.getElementById("teller-filter").value.trim().toLowerCase();
 
+      const filtered = requests.filter((r) => {
+        const p = r.payload || {};
+        const rBranch = p.branch || "";
+        const rTeller = p.assigned_teller || "";
+        if (status !== "all" && r.status !== status) return false;
+        if (mode !== "all" && r.banking_mode !== mode) return false;
+        if (branch !== "all" && rBranch !== branch) return false;
+        if (teller && !rTeller.toLowerCase().includes(teller)) return false;
+        if (q) {
+          const hay = `${r.queue_number} ${r.national_id} ${p.account_holder || ""} ${p.ordering_name || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        queueBody.innerHTML = '<tr><td colspan="8">No matching requests.</td></tr>';
+        return;
+      }
+
+      queueBody.innerHTML = filtered.map((r) => {
+        const p = r.payload || {};
+        const amt = Number(p.amount_figure || 0).toFixed(2);
+        const branchTeller = [p.branch, p.assigned_teller].filter(Boolean).join(" • ") || "-";
+        return `
+          <tr>
+            <td><strong>${r.queue_number}</strong></td>
+            <td>${r.banking_mode.toUpperCase()}</td>
+            <td>${r.form_type} <span style="color:#64748b;">(${r.form_code})</span></td>
+            <td>${r.national_id}</td>
+            <td>${amt}</td>
+            <td>${branchTeller}</td>
+            <td><span class="pill ${r.status}">${r.status}</span></td>
+            <td><button class="btn" onclick="openModal('${r.id}')">Inspect</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
     window.openModal = function(id) {
       const rec = requests.find((r) => String(r.id) === String(id));
       if (!rec) return;
