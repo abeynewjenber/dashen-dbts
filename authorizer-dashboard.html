@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBTS — Authorizer Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <main class="dashboard">
+    <header class="dashboard-header">
+      <div class="meta-brand">
+        <img src="dashen-logo.png" alt="Dashen Bank Logo" style="height: 32px;" />
+        <h2>Authorizer Dashboard</h2>
+      </div>
+      <button id="logout-btn" type="button">Log Out</button>
+    </header>
+
+    <p>Showing customer applications approved by the Teller and waiting for authorization.</p>
+    <p id="status-msg" role="alert"></p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Queue #</th>
+          <th>Form</th>
+          <th>Customer / Details</th>
+          <th>Full Application</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="requests-body">
+        <tr><td colspan="5">Loading teller-approved requests...</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <script src="js/supabase-config.js"></script>
+  <script>
+    let currentUserEmail = "";
+    const tbody = document.getElementById("requests-body");
+    const statusMsg = document.getElementById("status-msg");
+
+    async function init() {
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      const user = sessionData?.session?.user;
+      if (!user) {
+        window.location.href = "authorizer-login.html";
+        return;
+      }
+
+      const { data: staff, error: roleErr } = await supabaseClient
+        .from("dbts_staff_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .single();
+
+      if (roleErr || staff?.role !== "authorizer") {
+        await supabaseClient.auth.signOut();
+        window.location.href = "authorizer-login.html";
+        return;
+      }
+
+      currentUserEmail = user.email || "";
+      loadRequests();
+    }
+
+    async function loadRequests() {
+      statusMsg.textContent = "";
+      const { data, error } = await supabaseClient
+        .from("dbts_requests")
+        .select("*")
+        .eq("status", "teller_approved")
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        statusMsg.textContent = "Error loading requests: " + error.message;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data.map((row) => {
+        const viewUrl = `application-view.html?id=${encodeURIComponent(row.id)}&role=authorizer`;
+        const queueNum = row.queue_number || row.id;
+        const formLabel = row.form_code || row.transaction_type || "Request";
+        const customerLabel = row.customer_name || row.account_name || row.account_number || "Customer";
+        return `
+          <tr>
+            <td>${queueNum}</td>
+            <td>${formLabel}</td>
+            <td>${customerLabel}</td>
+            <td><a href="${viewUrl}" target="_blank" rel="noopener">View Full Application</a></td>
+            <td><button type="button" onclick="authorizeRequest('${row.id}')">Authorize</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function authorizeRequest(id) {
+      statusMsg.textContent = "";
+      const { error } = await supabaseClient
+        .from("dbts_requests")
+        .update({
+          status: "authorized",
+          authorized_by: currentUserEmail,
+          authorized_at: new Date().toISOString()
+        })
+        .eq("id", id)
+        .eq("status", "teller_approved");
+
+      if (error) {
+        statusMsg.textContent = "Could not authorize: " + error.message;
+        return;
+      }
+
+      loadRequests();
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      window.location.href = "authorizer-login.html";
+    });
+
+    init();
+  </script>
+</body>
+</html>
