@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBTS — Authorizer Dashboard</title>
+  <title>Authorizer Dashboard</title>
+  <script src="js/config.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -13,16 +14,22 @@
       padding: 32px 20px;
     }
     main {
-      max-width: 960px;
+      max-width: 1000px;
       margin: 0 auto;
       background: #ffffff;
       padding: 28px 32px;
       border-radius: 12px;
       box-shadow: 0 4px 18px rgba(11, 37, 69, 0.08);
     }
-    h1 { font-size: 24px; margin-bottom: 12px; color: #00205b; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 24px; color: #00205b; }
     p { font-size: 14px; color: #475569; margin-bottom: 18px; }
-    #status-msg { color: #b91c1c; font-weight: 500; margin-bottom: 12px; }
+    #status-msg { color: #b91c1c; font-weight: 500; margin-bottom: 12px; font-size: 14px; }
     button {
       background-color: #00205b;
       color: #ffffff;
@@ -34,8 +41,11 @@
       cursor: pointer;
     }
     button:hover { background-color: #001742; }
-    #logout-btn { margin-bottom: 16px; background-color: #e2e8f0; color: #0b2545; }
-    #logout-btn:hover { background-color: #cbd5e1; }
+    #logout-btn, .btn-secondary {
+      background-color: #e2e8f0;
+      color: #0b2545;
+    }
+    #logout-btn:hover, .btn-secondary:hover { background-color: #cbd5e1; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -52,22 +62,86 @@
       color: #00205b;
       font-weight: 600;
     }
-    a { color: #0052cc; text-decoration: none; font-weight: 500; }
-    a:hover { text-decoration: underline; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e0f2fe;
+      color: #0369a1;
+      text-transform: uppercase;
+    }
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 37, 69, 0.45);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 600px;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 18px; color: #00205b; margin-bottom: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card small { display: block; color: #64748b; font-size: 12px; margin-bottom: 4px; }
+    .card strong { font-size: 14px; color: #0b2545; word-break: break-word; }
+    .sig-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .sig-box img { max-width: 100%; max-height: 140px; }
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      margin-top: 6px;
+      margin-bottom: 16px;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
   </style>
 </head>
 <body>
-  <main class="dashboard">
-    <header class="dashboard-header">
-      <div class="meta-brand">
-        <img src="dashen-logo.png" alt="Dashen Bank Logo" style="height: 32px;" />
-        <h2>Authorizer Dashboard</h2>
-      </div>
-      <button id="logout-btn" type="button">Log Out</button>
-    </header>
-
-    <p>Showing customer applications approved by the Teller and waiting for authorization.</p>
-    <p id="status-msg" role="alert"></p>
+  <main>
+    <div class="header-row">
+      <h1>Authorizer Dashboard</h1>
+      <button id="logout-btn">Log Out</button>
+    </div>
+    <p>Showing teller-approved applications waiting for final authorization.</p>
+    <div id="status-msg"></div>
 
     <table>
       <thead>
@@ -75,136 +149,163 @@
           <th>Queue #</th>
           <th>Form</th>
           <th>Customer / Details</th>
-          <th>Full Application</th>
+          <th>Status</th>
           <th>Action</th>
         </tr>
       </thead>
       <tbody id="requests-body">
-        <tr><td colspan="5">Loading teller-approved requests...</td></tr>
+        <tr><td colspan="5">Loading applications...</td></tr>
       </tbody>
     </table>
   </main>
 
-  <script src="js/supabase-config.js"></script>
-<script>
-    const cfg = window.DBTS_CONFIG || {};
-    const accessToken = localStorage.getItem("dbts_access_token");
-    const currentUserId = localStorage.getItem("dbts_user_id");
-    let currentUserEmail = localStorage.getItem("dbts_user_email") || "";
+  <div id="inspect-modal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="modal-title">Inspect Application</h2>
+      <div class="grid" id="modal-details"></div>
+      <div class="sig-box" id="modal-sig-wrap" style="display:none;">
+        <small style="display:block;color:#64748b;margin-bottom:8px;">Customer Digital Signature</small>
+        <img id="modal-sig" alt="Customer Signature" />
+      </div>
+      <label for="auth-status" style="font-size:13px;font-weight:600;">Update Status</label>
+      <select id="auth-status">
+        <option value="authorized">Authorize</option>
+        <option value="rejected">Reject</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="close-modal-btn">Close</button>
+        <button id="save-status-btn">Save Status</button>
+      </div>
+    </div>
+  </div>
 
-    const tbody = document.getElementById("requests-body");
-    const statusMsg = document.getElementById("status-msg");
+  <script>
+    const cfg = window.DBTS_CONFIG;
+    const token = localStorage.getItem('dbts_access_token');
+    const statusMsg = document.getElementById('status-msg');
+    const tbody = document.getElementById('requests-body');
+    let currentRows = [];
+    let activeId = null;
 
-    function headers(extra = {}) {
+    if (!token) {
+      window.location.href = 'authorizer-login.html';
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('dbts_access_token');
+      localStorage.removeItem('dbts_refresh_token');
+      window.location.href = 'authorizer-login.html';
+    });
+
+    function headers() {
       return {
-        "apikey": cfg.SUPABASE_ANON_KEY,
-        "Authorization": `Bearer ${accessToken}`,
-        ...extra
+        'apikey': cfg.SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
       };
     }
 
-    function logout() {
-      localStorage.removeItem("dbts_access_token");
-      localStorage.removeItem("dbts_user_email");
-      localStorage.removeItem("dbts_user_id");
-      window.location.href = "authorizer-login.html";
+    async function loadRequests() {
+      statusMsg.textContent = '';
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&status=eq.approved&order=created_at.asc`,
+          { headers: headers() }
+        );
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err || `HTTP ${res.status}`);
+        }
+        currentRows = await res.json();
+        renderRows();
+      } catch (e) {
+        statusMsg.textContent = `Could not load applications: ${e.message}`;
+        tbody.innerHTML = '<tr><td colspan="5">Error loading applications.</td></tr>';
+      }
     }
 
-    async function init() {
-      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !accessToken || !currentUserId) {
-        logout();
+    function renderRows() {
+      if (!currentRows.length) {
+        tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
         return;
       }
-
-      try {
-        const res = await fetch(
-          `${cfg.SUPABASE_URL}/rest/v1/dbts_staff_roles?select=role&user_id=eq.${encodeURIComponent(currentUserId)}`,
-          { headers: headers() }
-        );
-        const rows = await res.json();
-        if (!res.ok || !Array.isArray(rows) || rows[0]?.role !== "authorizer") {
-          logout();
-          return;
-        }
-        loadRequests();
-      } catch (err) {
-        statusMsg.textContent = "Error verifying role: " + err.message;
-      }
+      tbody.innerHTML = currentRows.map((row) => {
+        const details = row.payload || row.details || {};
+        const name = details.full_name || details.customer_name || row.national_id || '-';
+        return `
+          <tr>
+            <td><strong>${row.queue_number || row.id}</strong></td>
+            <td>${row.form_code || row.form_type || '-'}</td>
+            <td>${name}</td>
+            <td><span class="badge">${row.status}</span></td>
+            <td><button onclick="openInspect('${row.id}')">Inspect</button></td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function loadRequests() {
-      statusMsg.textContent = "";
-      try {
-        const res = await fetch(
-          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&status=eq.teller_approved&order=created_at.asc`,
-          { headers: headers() }
-        );
-        const data = await res.json();
+    window.openInspect = function(id) {
+      const row = currentRows.find(r => String(r.id) === String(id));
+      if (!row) return;
+      activeId = row.id;
+      document.getElementById('modal-title').textContent = `Queue #${row.queue_number || row.id}`;
 
-        if (!res.ok) {
-          statusMsg.textContent = "Error loading requests: " + (data.message || `HTTP ${res.status}`);
-          return;
-        }
+      const details = row.payload || row.details || {};
+      const fields = [
+        ['Banking Mode', row.mode || row.banking_mode || '-'],
+        ['Form Code', row.form_code || '-'],
+        ['National ID', row.national_id || '-'],
+        ['Branch', details.branch || row.branch || '-'],
+        ['Amount', details.amount || row.amount || '-'],
+        ['Account No.', details.account_number || '-']
+      ];
+      document.getElementById('modal-details').innerHTML = fields.map(([k, v]) => `
+        <div class="card"><small>${k}</small><strong>${v}</strong></div>
+      `).join('');
 
-        if (!data || data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = data.map((row) => {
-          const viewUrl = `application-view.html?id=${encodeURIComponent(row.id)}&role=authorizer`;
-          const queueNum = row.queue_number || row.id;
-          const formLabel = row.form_code || row.transaction_type || "Request";
-          const customerLabel = row.customer_name || row.account_name || row.account_number || "Customer";
-          return `
-            <tr>
-              <td>${queueNum}</td>
-              <td>${formLabel}</td>
-              <td>${customerLabel}</td>
-              <td><a href="${viewUrl}" target="_blank" rel="noopener">View Full Application</a></td>
-              <td><button type="button" onclick="authorizeRequest('${row.id}')">Authorize</button></td>
-            </tr>
-          `;
-        }).join("");
-      } catch (err) {
-        statusMsg.textContent = "Error loading requests: " + err.message;
+      const sig = row.signature_data || details.signature || row.signature;
+      const sigWrap = document.getElementById('modal-sig-wrap');
+      if (sig) {
+        document.getElementById('modal-sig').src = sig;
+        sigWrap.style.display = 'block';
+      } else {
+        sigWrap.style.display = 'none';
       }
-    }
 
-    async function authorizeRequest(id) {
-      statusMsg.textContent = "";
+      document.getElementById('auth-status').value = 'authorized';
+      document.getElementById('inspect-modal').classList.add('open');
+    };
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      document.getElementById('inspect-modal').classList.remove('open');
+      activeId = null;
+    });
+
+    document.getElementById('save-status-btn').addEventListener('click', async () => {
+      if (!activeId) return;
+      const newStatus = document.getElementById('auth-status').value;
       try {
         const res = await fetch(
-          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(id)}&status=eq.teller_approved`,
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
           {
-            method: "PATCH",
-            headers: headers({
-              "Content-Type": "application/json",
-              "Prefer": "return=minimal"
-            }),
-            body: JSON.stringify({
-              status: "authorized",
-              authorized_by: currentUserEmail,
-              authorized_at: new Date().toISOString()
-            })
+            method: 'PATCH',
+            headers: headers(),
+            body: JSON.stringify({ status: newStatus })
           }
         );
-
         if (!res.ok) {
-          const errData = await res.json().catch(() => ({}));
-          statusMsg.textContent = "Could not authorize: " + (errData.message || `HTTP ${res.status}`);
-          return;
+          const err = await res.text();
+          throw new Error(err || `HTTP ${res.status}`);
         }
-
-        loadRequests();
-      } catch (err) {
-        statusMsg.textContent = "Could not authorize: " + err.message;
+        document.getElementById('inspect-modal').classList.remove('open');
+        activeId = null;
+        await loadRequests();
+      } catch (e) {
+        statusMsg.textContent = `Could not update status: ${e.message}`;
       }
-    }
+    });
 
-    document.getElementById("logout-btn").addEventListener("click", logout);
-
-    init();
+    loadRequests();
   </script>
 </body>
 </html>
