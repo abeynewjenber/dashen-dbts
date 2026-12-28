@@ -282,7 +282,7 @@ const amountFormatted = Number(d.amount_figure || 0).toFixed(2);
         ['Customer / Holder', pick(row.customer_name, row.account_holder, d.customer_name, d.account_holder, d.full_name, d.name)],
         ['Account No.', pick(row.account_number, row.account_no, d.account_number, d.account_no, d.debit_account)],
         ['Beneficiary', pick(row.beneficiary, row.beneficiary_name, d.beneficiary, d.beneficiary_name)],
-        ['Narrative / Source', pick(row.narrative, row.source_of_funds, d.narrative, d.source, d.source_of_funds, d.reason)]
+        ['Narrative / Source', pick(d.payment_narrative, d.source_proceeds, row.narrative)]
       ];
 
       document.getElementById('modal-details').innerHTML = fields.map(([k, v]) => `
