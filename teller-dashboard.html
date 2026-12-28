@@ -404,6 +404,41 @@ function showError(msg) {
       }
       return String(val);
     }
+    async function loadRequests() {
+      errorBox.style.display = "none";
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&order=created_at.desc`, {
+          headers: {
+            "apikey": cfg.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${token}`
+          }
+        });
+
+        if (res.status === 401) {
+          localStorage.removeItem("dbts_access_token");
+          window.location.href = "teller-login.html";
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error(await res.text() || `HTTP ${res.status}`);
+        }
+
+        requests = await res.json();
+        updateStats();
+        renderTable();
+      } catch (err) {
+        showError(`Failed to load requests: ${err.message}`);
+        queueBody.innerHTML = '<tr><td colspan="8">Could not load queue.</td></tr>';
+      }
+    }
+
+    function updateStats() {
+      document.getElementById("stat-total").textContent = requests.length;
+      document.getElementById("stat-pending").textContent = requests.filter(r => r.status === "pending").length;
+      document.getElementById("stat-processing").textContent = requests.filter(r => r.status === "processing").length;
+      document.getElementById("stat-completed").textContent = requests.filter(r => r.status === "completed").length;
+    }
 function renderTable() {
       const q = document.getElementById("search-input").value.trim().toLowerCase();
       const status = document.getElementById("status-filter").value;
