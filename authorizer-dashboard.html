@@ -35,94 +35,123 @@
   </main>
 
   <script src="js/supabase-config.js"></script>
-  <script>
-    let currentUserEmail = "";
+<script>
+    const cfg = window.DBTS_CONFIG || {};
+    const accessToken = localStorage.getItem("dbts_access_token");
+    const currentUserId = localStorage.getItem("dbts_user_id");
+    let currentUserEmail = localStorage.getItem("dbts_user_email") || "";
+
     const tbody = document.getElementById("requests-body");
     const statusMsg = document.getElementById("status-msg");
 
+    function headers(extra = {}) {
+      return {
+        "apikey": cfg.SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${accessToken}`,
+        ...extra
+      };
+    }
+
+    function logout() {
+      localStorage.removeItem("dbts_access_token");
+      localStorage.removeItem("dbts_user_email");
+      localStorage.removeItem("dbts_user_id");
+      window.location.href = "authorizer-login.html";
+    }
+
     async function init() {
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      const user = sessionData?.session?.user;
-      if (!user) {
-        window.location.href = "authorizer-login.html";
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !accessToken || !currentUserId) {
+        logout();
         return;
       }
 
-      const { data: staff, error: roleErr } = await supabaseClient
-        .from("dbts_staff_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .single();
-
-      if (roleErr || staff?.role !== "authorizer") {
-        await supabaseClient.auth.signOut();
-        window.location.href = "authorizer-login.html";
-        return;
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_staff_roles?select=role&user_id=eq.${encodeURIComponent(currentUserId)}`,
+          { headers: headers() }
+        );
+        const rows = await res.json();
+        if (!res.ok || !Array.isArray(rows) || rows[0]?.role !== "authorizer") {
+          logout();
+          return;
+        }
+        loadRequests();
+      } catch (err) {
+        statusMsg.textContent = "Error verifying role: " + err.message;
       }
-
-      currentUserEmail = user.email || "";
-      loadRequests();
     }
 
     async function loadRequests() {
       statusMsg.textContent = "";
-      const { data, error } = await supabaseClient
-        .from("dbts_requests")
-        .select("*")
-        .eq("status", "teller_approved")
-        .order("created_at", { ascending: true });
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&status=eq.teller_approved&order=created_at.asc`,
+          { headers: headers() }
+        );
+        const data = await res.json();
 
-      if (error) {
-        statusMsg.textContent = "Error loading requests: " + error.message;
-        return;
+        if (!res.ok) {
+          statusMsg.textContent = "Error loading requests: " + (data.message || `HTTP ${res.status}`);
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = data.map((row) => {
+          const viewUrl = `application-view.html?id=${encodeURIComponent(row.id)}&role=authorizer`;
+          const queueNum = row.queue_number || row.id;
+          const formLabel = row.form_code || row.transaction_type || "Request";
+          const customerLabel = row.customer_name || row.account_name || row.account_number || "Customer";
+          return `
+            <tr>
+              <td>${queueNum}</td>
+              <td>${formLabel}</td>
+              <td>${customerLabel}</td>
+              <td><a href="${viewUrl}" target="_blank" rel="noopener">View Full Application</a></td>
+              <td><button type="button" onclick="authorizeRequest('${row.id}')">Authorize</button></td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        statusMsg.textContent = "Error loading requests: " + err.message;
       }
-
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5">No teller-approved applications waiting.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = data.map((row) => {
-        const viewUrl = `application-view.html?id=${encodeURIComponent(row.id)}&role=authorizer`;
-        const queueNum = row.queue_number || row.id;
-        const formLabel = row.form_code || row.transaction_type || "Request";
-        const customerLabel = row.customer_name || row.account_name || row.account_number || "Customer";
-        return `
-          <tr>
-            <td>${queueNum}</td>
-            <td>${formLabel}</td>
-            <td>${customerLabel}</td>
-            <td><a href="${viewUrl}" target="_blank" rel="noopener">View Full Application</a></td>
-            <td><button type="button" onclick="authorizeRequest('${row.id}')">Authorize</button></td>
-          </tr>
-        `;
-      }).join("");
     }
 
     async function authorizeRequest(id) {
       statusMsg.textContent = "";
-      const { error } = await supabaseClient
-        .from("dbts_requests")
-        .update({
-          status: "authorized",
-          authorized_by: currentUserEmail,
-          authorized_at: new Date().toISOString()
-        })
-        .eq("id", id)
-        .eq("status", "teller_approved");
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(id)}&status=eq.teller_approved`,
+          {
+            method: "PATCH",
+            headers: headers({
+              "Content-Type": "application/json",
+              "Prefer": "return=minimal"
+            }),
+            body: JSON.stringify({
+              status: "authorized",
+              authorized_by: currentUserEmail,
+              authorized_at: new Date().toISOString()
+            })
+          }
+        );
 
-      if (error) {
-        statusMsg.textContent = "Could not authorize: " + error.message;
-        return;
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          statusMsg.textContent = "Could not authorize: " + (errData.message || `HTTP ${res.status}`);
+          return;
+        }
+
+        loadRequests();
+      } catch (err) {
+        statusMsg.textContent = "Could not authorize: " + err.message;
       }
-
-      loadRequests();
     }
 
-    document.getElementById("logout-btn").addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
-      window.location.href = "authorizer-login.html";
-    });
+    document.getElementById("logout-btn").addEventListener("click", logout);
 
     init();
   </script>
