@@ -237,8 +237,7 @@ function renderRows() {
         const mode = String(row.mode || row.banking_mode || d.mode || '-').toUpperCase();
         const formLabel = `${row.form_name || row.form_type || ''} (${row.form_code || '-'})`.trim();
         const fan = row.national_id || d.national_id || d.fan_number || '-';
-        const amount = row.amount || d.amount || d.amount_etb || d.withdrawal_amount || d.deposit_amount || '-';
-        const branchTeller = [
+        const amount = Number(d.amount_figure || 0).toFixed(2);
           row.branch || d.branch || '-',
           row.assigned_teller || row.teller_name || d.assigned_teller || ''
         ].filter(Boolean).join(' • ');
@@ -272,20 +271,7 @@ window.openInspect = function(id) {
         ? `${queueLabel} — ${formTitle}`
         : `Queue #${queueLabel}`;
 
-const amountVal = pick(
-        row.amount, row.amount_etb, row.amountEtb, row.withdrawal_amount, row.total_amount,
-        d.amount, d.amount_etb, d.amountEtb, d.withdrawal_amount, d.withdrawalAmount,
-        d.cash_amount, d.cashAmount, d.deposit_amount, d.transfer_amount, d.total_amount, d.value
-      );
-      const numericAmount = amountVal !== '-'
-        ? Number(String(amountVal).replace(/[^0-9.-]/g, ''))
-        : NaN;
-      const amountFormatted = amountVal === '-'
-        ? '-'
-        : (!isNaN(numericAmount) && String(amountVal).trim() !== ''
-            ? numericAmount.toFixed(2)
-            : String(amountVal));
-
+const amountFormatted = Number(d.amount_figure || 0).toFixed(2);
       const fields = [
         ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
         ['Form Code', pick(row.form_code, d.form_code)],
