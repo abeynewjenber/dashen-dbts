@@ -381,120 +381,91 @@
     const errorBox = document.getElementById("error-box");
     const queueBody = document.getElementById("queue-body");
 
-    function showError(msg) {
+function showError(msg) {
       errorBox.textContent = msg;
       errorBox.style.display = "block";
     }
 
-    async function loadRequests() {
-      errorBox.style.display = "none";
-      try {
-        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&order=created_at.desc`, {
-          headers: {
-            "apikey": cfg.SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${token}`
-          }
-        });
-
-        if (res.status === 401) {
-          localStorage.removeItem("dbts_access_token");
-          window.location.href = "teller-login.html";
-          return;
-        }
-
-        if (!res.ok) {
-          throw new Error(await res.text() || `HTTP ${res.status}`);
-        }
-
-        requests = await res.json();
-        updateStats();
-        renderTable();
-      } catch (err) {
-        showError(`Failed to load requests: ${err.message}`);
-        queueBody.innerHTML = '<tr><td colspan="8">Could not load queue.</td></tr>';
-      }
+    function formatPayloadLabel(key) {
+      return String(key)
+        .replace(/_/g, " ")
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/\bfan\b/gi, "FAN")
+        .replace(/\brtgs\b/gi, "RTGS")
+        .replace(/\betb\b/gi, "ETB")
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
     }
 
-    function updateStats() {
-      document.getElementById("stat-total").textContent = requests.length;
-      document.getElementById("stat-pending").textContent = requests.filter(r => r.status === "pending").length;
-      document.getElementById("stat-processing").textContent = requests.filter(r => r.status === "processing").length;
-      document.getElementById("stat-completed").textContent = requests.filter(r => r.status === "completed").length;
-    }
-
-    function renderTable() {
-      const q = document.getElementById("search-input").value.trim().toLowerCase();
-      const status = document.getElementById("status-filter").value;
-      const mode = document.getElementById("mode-filter").value;
-      const branch = document.getElementById("branch-filter").value;
-      const teller = document.getElementById("teller-filter").value.trim().toLowerCase();
-
-      const filtered = requests.filter((r) => {
-        const p = r.payload || {};
-        const rBranch = p.branch || "";
-        const rTeller = p.assigned_teller || "";
-        if (status !== "all" && r.status !== status) return false;
-        if (mode !== "all" && r.banking_mode !== mode) return false;
-        if (branch !== "all" && rBranch !== branch) return false;
-        if (teller && !rTeller.toLowerCase().includes(teller)) return false;
-        if (q) {
-          const hay = `${r.queue_number} ${r.national_id} ${p.account_holder || ""} ${p.ordering_name || ""}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      if (!filtered.length) {
-        queueBody.innerHTML = '<tr><td colspan="8">No matching requests.</td></tr>';
-        return;
+    function formatPayloadValue(key, val) {
+      if (val === null || val === undefined || String(val).trim() === "") return "-";
+      if (Array.isArray(val) || typeof val === "object") return JSON.stringify(val);
+      if (key === "amount_figure" && !Number.isNaN(Number(val))) {
+        return Number(val).toFixed(2);
       }
-
-      queueBody.innerHTML = filtered.map((r) => {
-        const p = r.payload || {};
-        const amt = Number(p.amount_figure || 0).toFixed(2);
-        const branchTeller = [p.branch, p.assigned_teller].filter(Boolean).join(" • ") || "-";
-        return `
-          <tr>
-            <td><strong>${r.queue_number}</strong></td>
-            <td>${r.banking_mode.toUpperCase()}</td>
-            <td>${r.form_type} <span style="color:#64748b;">(${r.form_code})</span></td>
-            <td>${r.national_id}</td>
-            <td>${amt}</td>
-            <td>${branchTeller}</td>
-            <td><span class="pill ${r.status}">${r.status}</span></td>
-            <td><button class="btn" onclick="openModal(${r.id})">Inspect</button></td>
-          </tr>
-        `;
-      }).join("");
+      return String(val);
     }
 
     window.openModal = function(id) {
-      const rec = requests.find((r) => r.id === id);
+      const rec = requests.find((r) => String(r.id) === String(id));
       if (!rec) return;
       activeRecord = rec;
-      const p = rec.payload || {};
 
-      document.getElementById("modal-title").textContent = `${rec.queue_number} — ${rec.form_type}`;
-      document.getElementById("modal-status").value = rec.status;
-      document.getElementById("modal-sig").src = rec.signature_data || "";
+      const p = (rec.payload && typeof rec.payload === "object")
+        ? rec.payload
+        : (rec.details || rec.form_data || {});
 
-      const entries = [
-        ["Banking Mode", rec.banking_mode.toUpperCase()],
-        ["Form Code", rec.form_code],
-        ["National ID", rec.national_id],
-        ["Branch", p.branch || "-"],
-        ["Assigned Teller", p.assigned_teller || "-"],
-        ["Amount (ETB)", Number(p.amount_figure || 0).toFixed(2)],
-        ["Customer / Holder", p.account_holder || p.ordering_name || "-"],
-        ["Account No.", p.account_no || p.debit_account || p.sender_account || "-"],
-        ["Beneficiary", p.beneficiary_name || "-"],
-        ["Narrative / Source", p.payment_narrative || p.source_proceeds || "-"]
+      const pick = (...vals) => {
+        const found = vals.find((v) => v !== undefined && v !== null && String(v).trim() !== "");
+        return found === undefined ? "-" : found;
+      };
+
+      const formTitle = pick(rec.form_type, rec.form_name, p.form_type, p.form_name, "");
+      const queueLabel = pick(rec.queue_number, rec.id);
+      document.getElementById("modal-title").textContent = formTitle !== "-"
+        ? `${queueLabel} — ${formTitle}`
+        : `Queue #${queueLabel}`;
+
+      const rawAmount = pick(p.amount_figure, rec.amount, p.amount, p.amount_etb);
+      const amountFormatted = rawAmount !== "-" && !Number.isNaN(Number(rawAmount))
+        ? Number(rawAmount).toFixed(2)
+        : String(rawAmount);
+
+      const coreEntries = [
+        ["Banking Mode", String(pick(rec.banking_mode, rec.mode, p.banking_mode, p.mode)).toUpperCase()],
+        ["Form Code", pick(rec.form_code, p.form_code)],
+        ["National ID (FAN)", pick(rec.national_id, p.national_id, p.fan_number)],
+        ["Branch", pick(p.branch, rec.branch, p.branch_name)],
+        ["Assigned Teller", pick(p.assigned_teller, rec.assigned_teller, rec.teller_name)],
+        ["Amount (ETB)", amountFormatted]
       ];
+
+      const skipKeys = new Set([
+        "banking_mode", "mode", "form_code", "form_type", "form_name", "form_title",
+        "national_id", "fan_number", "branch", "branch_name",
+        "assigned_teller", "teller_name", "approved_by",
+        "amount_figure", "amount", "amount_etb",
+        "signature", "signature_data", "customer_signature"
+      ]);
+
+      const payloadEntries = Object.entries(p)
+        .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== "")
+        .map(([k, v]) => [formatPayloadLabel(k), formatPayloadValue(k, v)]);
+
+      const entries = [...coreEntries, ...payloadEntries];
 
       document.getElementById("modal-details").innerHTML = entries.map(([k, v]) => `
         <div class="detail-item"><span>${k}</span><strong>${v}</strong></div>
       `).join("");
 
+      const sig = rec.signature_data || p.signature || p.signature_data || p.customer_signature || rec.signature || "";
+      const sigImg = document.getElementById("modal-sig");
+      const sigWrap = sigImg ? sigImg.closest(".sig-preview") : null;
+      if (sigImg) {
+        sigImg.src = sig;
+        if (sigWrap) sigWrap.style.display = sig ? "block" : "none";
+      }
+
+      document.getElementById("modal-status").value = rec.status;
       document.getElementById("detail-modal").style.display = "flex";
     };
 
