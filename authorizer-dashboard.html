@@ -244,26 +244,46 @@
       }).join('');
     }
 
-    window.openInspect = function(id) {
+window.openInspect = function(id) {
       const row = currentRows.find(r => String(r.id) === String(id));
       if (!row) return;
       activeId = row.id;
-      document.getElementById('modal-title').textContent = `Queue #${row.queue_number || row.id}`;
 
-      const details = row.payload || row.details || {};
+      const d = row.payload || row.details || row.form_data || {};
+      const pick = (...vals) => vals.find(v => v !== undefined && v !== null && String(v).trim() !== '') || '-';
+
+      const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
+      const queueLabel = pick(row.queue_number, row.id);
+      document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
+        ? `${queueLabel} — ${formTitle}`
+        : `Queue #${queueLabel}`;
+
+      const amountRaw = pick(
+        row.amount, row.amount_etb,
+        d.amount, d.amount_etb, d.withdrawal_amount, d.deposit_amount, d.transfer_amount
+      );
+      const amountFormatted = amountRaw !== '-' && !isNaN(Number(amountRaw))
+        ? Number(amountRaw).toFixed(2)
+        : amountRaw;
+
       const fields = [
-        ['Banking Mode', row.mode || row.banking_mode || '-'],
-        ['Form Code', row.form_code || '-'],
-        ['National ID', row.national_id || '-'],
-        ['Branch', details.branch || row.branch || '-'],
-        ['Amount', details.amount || row.amount || '-'],
-        ['Account No.', details.account_number || '-']
+        ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
+        ['Form Code', pick(row.form_code, d.form_code)],
+        ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
+        ['Branch', pick(row.branch, d.branch, d.branch_name)],
+        ['Approved By (Teller)', pick(row.assigned_teller, row.teller_name, row.approved_by, d.assigned_teller, d.teller_name)],
+        ['Amount (ETB)', amountFormatted],
+        ['Customer / Holder', pick(row.customer_name, row.account_holder, d.customer_name, d.account_holder, d.full_name, d.name)],
+        ['Account No.', pick(row.account_number, row.account_no, d.account_number, d.account_no, d.debit_account)],
+        ['Beneficiary', pick(row.beneficiary, row.beneficiary_name, d.beneficiary, d.beneficiary_name)],
+        ['Narrative / Source', pick(row.narrative, row.source_of_funds, d.narrative, d.source, d.source_of_funds, d.reason)]
       ];
+
       document.getElementById('modal-details').innerHTML = fields.map(([k, v]) => `
         <div class="card"><small>${k}</small><strong>${v}</strong></div>
       `).join('');
 
-      const sig = row.signature_data || details.signature || row.signature;
+      const sig = row.signature_data || d.signature || d.signature_data || row.signature;
       const sigWrap = document.getElementById('modal-sig-wrap');
       if (sig) {
         document.getElementById('modal-sig').src = sig;
