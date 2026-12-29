@@ -349,6 +349,18 @@
         <div style="font-size:0.8rem;color:#64748b;margin-bottom:6px;">Customer Digital Signature</div>
         <img id="modal-sig" alt="Customer Signature" />
       </div>
+         <!-- Signature -->
+          <div class="field full">
+            <label>Depositor Digital Signature *</label>
+            <div class="sig-box">
+              <canvas id="signature-pad"></canvas>
+              <div class="sig-actions">
+                <span>Sign above using finger, stylus, or mouse</span>
+                <button type="button" class="btn-clear" id="clear-sig">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
      <div class="field">
         <label for="modal-status" style="display:block;font-size:0.86rem;font-weight:600;margin-bottom:6px;">Update Status</label>
         <select id="modal-status">
