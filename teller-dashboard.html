@@ -608,56 +608,6 @@ function renderTable() {
       window.location.href = "teller-login.html";
     });
     loadRequests();
-const sigCanvas = document.getElementById("teller-sig-canvas");
-const sigCtx = sigCanvas.getContext("2d");
-let isDrawing = false;
-let hasTellerSigned = false;
-
-function getPos(e) {
-  const rect = sigCanvas.getBoundingClientRect();
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  return {
-    x: (clientX - rect.left) * (sigCanvas.width / rect.width),
-    y: (clientY - rect.top) * (sigCanvas.height / rect.height)
-  };
-}
-
-function startDraw(e) {
-  isDrawing = true;
-  hasTellerSigned = true;
-  const pos = getPos(e);
-  sigCtx.beginPath();
-  sigCtx.moveTo(pos.x, pos.y);
-}
-
-function moveDraw(e) {
-  if (!isDrawing) return;
-  e.preventDefault();
-  const pos = getPos(e);
-  sigCtx.lineWidth = 2;
-  sigCtx.lineCap = "round";
-  sigCtx.strokeStyle = "#0b2d6d";
-  sigCtx.lineTo(pos.x, pos.y);
-  sigCtx.stroke();
-}
-
-function endDraw() {
-  isDrawing = false;
-}
-
-sigCanvas.addEventListener("mousedown", startDraw);
-sigCanvas.addEventListener("mousemove", moveDraw);
-window.addEventListener("mouseup", endDraw);
-
-sigCanvas.addEventListener("touchstart", startDraw);
-sigCanvas.addEventListener("touchmove", moveDraw);
-window.addEventListener("touchend", endDraw);
-
-function clearTellerSig() {
-  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-  hasTellerSigned = false;
-}
   </script>
 </body>
 </html>
