@@ -607,43 +607,57 @@ function renderTable() {
       localStorage.removeItem("dbts_user_email");
       window.location.href = "teller-login.html";
     });
-
     loadRequests();
-  </script>
-// 1. Top level inside <script> (before </body>)
-let sigCanvas, sigCtx, isDrawing = false, hasTellerSigned = false;
+    const sigCanvas = document.getElementById("teller-sig-canvas");
+const sigCtx = sigCanvas.getContext("2d");
+let isDrawing = false;
+let hasTellerSigned = false;
 
-function initTellerSigPad() {
-  sigCanvas = document.getElementById("teller-sig-canvas");
-  if (!sigCanvas) return;
-  sigCtx = sigCanvas.getContext("2d");
-
-  sigCanvas.onmousedown = startDraw;
-  sigCanvas.onmousemove = moveDraw;
-  window.onmouseup = endDraw;
-  sigCanvas.ontouchstart = startDraw;
-  sigCanvas.ontouchmove = moveDraw;
-  window.ontouchend = endDraw;
+function getPos(e) {
+  const rect = sigCanvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (sigCanvas.width / rect.width),
+    y: (clientY - rect.top) * (sigCanvas.height / rect.height)
+  };
 }
 
+function startDraw(e) {
+  isDrawing = true;
+  hasTellerSigned = true;
+  const pos = getPos(e);
+  sigCtx.beginPath();
+  sigCtx.moveTo(pos.x, pos.y);
+}
+
+function moveDraw(e) {
+  if (!isDrawing) return;
+  e.preventDefault();
+  const pos = getPos(e);
+  sigCtx.lineWidth = 2;
+  sigCtx.lineCap = "round";
+  sigCtx.strokeStyle = "#0b2d6d";
+  sigCtx.lineTo(pos.x, pos.y);
+  sigCtx.stroke();
+}
+
+function endDraw() {
+  isDrawing = false;
+}
+
+sigCanvas.addEventListener("mousedown", startDraw);
+sigCanvas.addEventListener("mousemove", moveDraw);
+window.addEventListener("mouseup", endDraw);
+
+sigCanvas.addEventListener("touchstart", startDraw);
+sigCanvas.addEventListener("touchmove", moveDraw);
+window.addEventListener("touchend", endDraw);
+
 function clearTellerSig() {
-  if (!sigCanvas || !sigCtx) initTellerSigPad();
-  if (!sigCtx) return;
   sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
   hasTellerSigned = false;
 }
-
-// Call once on page load (and again whenever Inspect opens, if modal HTML is regenerated)
-document.addEventListener("DOMContentLoaded", initTellerSigPad);
-
-// 2. Inside your existing Approve handler
-async function onApproveClick(recordId) {
-  if (!hasTellerSigned) {
-    alert("Please sign before approving this transaction.");
-    return;
-  }
-  const tellerSignatureImage = sigCanvas.toDataURL("image/png");
-  // ...send tellerSignatureImage in your existing save/update call
-}
+  </script>
 </body>
 </html>
