@@ -361,6 +361,13 @@
             </div>
           </div>
         </div>
+      const sig = rec.signature_data || p.signature || p.signature_data || p.customer_signature || rec.signature || "";
+      const sigImg = document.getElementById("modal-sig");
+      const sigWrap = sigImg ? sigImg.closest(".sig-preview") : null;
+      if (sigImg) {record signature input of the teller), // link code supabase/zsyzzzfzosidapobonpl/sql
+        sigImg.src = sig;
+        if (sigWrap) sigWrap.style.display = sig ? "block" : "none";
+      }
      <div class="field">
         <label for="modal-status" style="display:block;font-size:0.86rem;font-weight:600;margin-bottom:6px;">Update Status</label>
         <select id="modal-status">
