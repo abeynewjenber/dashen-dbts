@@ -219,15 +219,18 @@
       ).toString().trim().toUpperCase();
     }
 
-    function getFormPage(row, d) {
-      const explicit = row.form_page || d.form_page;
-      if (explicit) return explicit;
-      const code = String(row.form_code || d.form_code || '').toLowerCase();
-      if (code.includes('rtgs') || code.includes('intra')) return 'intra-bank-transfer.html';
-      if (code.includes('deposit')) return 'cash-deposit.html';
-      if (code.includes('withdraw')) return 'cash-withdrawal.html';
-      return 'intra-bank-transfer.html';
-    }
+function getFormPage(row, d) {
+  const explicit = row.form_page || d.form_page;
+  if (explicit) return explicit;
+  const code = String(row.form_code || d.form_code || '').toLowerCase();
+  const name = String(row.form_name || row.form_type || '').toLowerCase();
+
+  if (code.includes('rtgs') || name.includes('rtgs')) return 'YOUR-EXACT-RTGS-FILE.html';
+  if (code.includes('intra') || name.includes('intra')) return 'YOUR-EXACT-INTRA-FILE.html';
+  if (code.includes('deposit')) return 'YOUR-EXACT-DEPOSIT-FILE.html';
+  if (code.includes('withdraw')) return 'YOUR-EXACT-WITHDRAW-FILE.html';
+  return 'index.html';
+}
 
     async function loadRequests() {
       statusMsg.textContent = '';
