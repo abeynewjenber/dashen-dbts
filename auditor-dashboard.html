@@ -225,10 +225,10 @@ function getFormPage(row, d) {
   const code = String(row.form_code || d.form_code || '').toLowerCase();
   const name = String(row.form_name || row.form_type || '').toLowerCase();
 
-  if (code.includes('rtgs') || name.includes('rtgs')) return 'YOUR-EXACT-RTGS-FILE.html';
-  if (code.includes('intra') || name.includes('intra')) return 'YOUR-EXACT-INTRA-FILE.html';
-  if (code.includes('deposit')) return 'YOUR-EXACT-DEPOSIT-FILE.html';
-  if (code.includes('withdraw')) return 'YOUR-EXACT-WITHDRAW-FILE.html';
+  if (code.includes('lt-05') || code.includes('rtgs') || name.includes('rtgs')) return 'PUT-YOUR-RTGS-FILE.html';
+  if (code.includes('intra') || name.includes('intra')) return 'PUT-YOUR-INTRA-FILE.html';
+  if (code.includes('deposit')) return 'PUT-YOUR-DEPOSIT-FILE.html';
+  if (code.includes('withdraw')) return 'PUT-YOUR-WITHDRAW-FILE.html';
   return 'index.html';
 }
 
