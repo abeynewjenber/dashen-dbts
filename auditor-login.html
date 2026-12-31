@@ -121,41 +121,68 @@
     <a href="index.html" class="back-link">&larr; Back to Customer Forms</a>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js"></script>
+<script src="js/supabase-config.js"></script>
   <script>
-    const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.DBTS_CONFIG;
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
     const form = document.getElementById("auditor-login-form");
-    const errEl = document.getElementById("login-error");
+    const errorBox = document.getElementById("login-error");
+    const loginBtn = form.querySelector('button[type="submit"]');
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      errEl.textContent = "";
+      errorBox.textContent = "";
+
+      const cfg = window.DBTS_CONFIG || {};
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+        errorBox.textContent = "Supabase configuration is missing in js/supabase-config.js.";
+        return;
+      }
 
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
 
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-      if (error) {
-        errEl.textContent = error.message;
-        return;
+      loginBtn.disabled = true;
+      loginBtn.textContent = "Signing in...";
+
+      try {
+        const res = await fetch(`${cfg.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": cfg.SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error_description || data.msg || "Invalid email or password.");
+        }
+
+        const roleRes = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_staff_roles?user_id=eq.${encodeURIComponent(data.user.id)}&select=role`,
+          {
+            headers: {
+              "apikey": cfg.SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${data.access_token}`
+            }
+          }
+        );
+
+        const roles = await roleRes.json();
+        if (!roleRes.ok || !Array.isArray(roles) || roles[0]?.role !== "auditor") {
+          throw new Error("Not authorized as an Auditor.");
+        }
+
+        localStorage.setItem("dbts_access_token", data.access_token);
+        localStorage.setItem("dbts_user_email", data.user?.email || email);
+        localStorage.setItem("dbts_user_id", data.user?.id || "");
+        window.location.href = "auditor-dashboard.html";
+      } catch (err) {
+        errorBox.textContent = err.message;
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Sign In";
       }
-
-      const { data: staff, error: roleErr } = await supabaseClient
-        .from("dbts_staff_roles")
-        .select("role")
-        .eq("user_id", data.user.id)
-        .single();
-
-      if (roleErr || staff?.role !== "auditor") {
-        await supabaseClient.auth.signOut();
-        errEl.textContent = "Not authorized as an Auditor.";
-        return;
-      }
-
-      window.location.href = "auditor-dashboard.html";
     });
   </script>
 </body>
