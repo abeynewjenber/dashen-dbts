@@ -346,40 +346,40 @@ window.openInspect = function(id) {
       activeId = null;
     });
 
-      document.getElementById('save-status-btn').addEventListener('click', async () => {
-      if (!activeId) return;
-      const newStatus = document.getElementById('auth-status').value;
-      const authorizerName =
-        localStorage.getItem('dbts_user_name') ||
-        localStorage.getItem('dbts_user_email') ||
-        'ZEWUDU NIGUSSIE';
+document.getElementById('save-status-btn').addEventListener('click', async () => {
+  if (!activeId) return;
+  const newStatus = document.getElementById('auth-status').value;
+  const authorizerName =
+    localStorage.getItem('dbts_user_name') ||
+    localStorage.getItem('dbts_user_email') ||
+    'ZEWUDU NIGUSSIE';
 
-      const patchBody = { status: newStatus };
-      if (newStatus === 'authorized') {
-        patchBody.authorized_by = authorizerName;
-        patchBody.authorized_at = new Date().toISOString();
-      }
+  const patchBody = { status: newStatus };
+  if (newStatus === 'authorized') {
+    patchBody.authorized_by = authorizerName;
+    patchBody.authorized_at = new Date().toISOString();
+  }
 
-      try {
-        const res = await fetch(
-          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
-          {
-            method: 'PATCH',
-            headers: headers(),
-            body: JSON.stringify(patchBody)
-          }
-        );
-        if (!res.ok) {
-          const err = await res.text();
-          throw new Error(err || `HTTP ${res.status}`);
-        }
-        document.getElementById('inspect-modal').classList.remove('open');
-        activeId = null;
-        await loadRequests();
-      } catch (e) {
-        statusMsg.textContent = `Could not update status: ${e.message}`;
+  try {
+    const res = await fetch(
+      `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
+      {
+        method: 'PATCH',
+        headers: headers(),
+        body: JSON.stringify(patchBody)
       }
-    });
+    );
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(err || `HTTP ${res.status}`);
+    }
+    document.getElementById('inspect-modal').classList.remove('open');
+    activeId = null;
+    await loadRequests();
+  } catch (e) {
+    statusMsg.textContent = `Could not update status: ${e.message}`;
+  }
+});
 
     loadRequests();
   </script>
