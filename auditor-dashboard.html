@@ -3,108 +3,320 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DBTS — Auditor Dashboard</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <title>Auditor Dashboard</title>
+  <script src="js/supabase-config.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f3f6fa;
+      color: #0b2545;
+      padding: 32px 20px;
+    }
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 28px 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 18px rgba(11, 37, 69, 0.08);
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-left img {
+      height: 44px;
+      width: auto;
+    }
+    h1 { font-size: 24px; color: #00205b; }
+    p { font-size: 14px; color: #475569; margin-bottom: 18px; }
+    #status-msg { color: #b91c1c; font-weight: 500; margin-bottom: 12px; font-size: 14px; }
+    button, .btn-link {
+      background-color: #00205b;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover, .btn-link:hover { background-color: #001742; }
+    #logout-btn, .btn-secondary {
+      background-color: #e2e8f0;
+      color: #0b2545;
+    }
+    #logout-btn:hover, .btn-secondary:hover { background-color: #cbd5e1; }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    th {
+      background-color: #f8fafc;
+      color: #00205b;
+      font-weight: 600;
+    }
+    .badge-auth {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+    }
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 37, 69, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 1040px;
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal h2 { font-size: 18px; color: #00205b; }
+    .form-frame {
+      width: 100%;
+      height: 68vh;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
-  <main class="dashboard">
-    <header class="dashboard-header">
-      <div class="meta-brand">
-        <img src="dashen-logo.png" alt="Dashen Bank Logo" style="height: 32px;" />
-        <h2>Auditor Dashboard</h2>
+  <main>
+    <div class="header-row">
+      <div class="brand-left">
+        <img src="dashen-logo.png" alt="Dashen Bank Logo" />
+        <div>
+          <h1>Auditor Dashboard</h1>
+          <p style="margin:0;">Read-only view of customer applications authorized by the Authorizer.</p>
+        </div>
       </div>
-      <button id="logout-btn" type="button">Log Out</button>
-    </header>
+      <button id="logout-btn">Log Out</button>
+    </div>
 
-    <p>Showing completed applications already authorized by the Authorizer (read-only).</p>
-    <p id="status-msg" role="alert"></p>
+    <div id="status-msg"></div>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Queue #</th>
-          <th>Form</th>
-          <th>Customer / Details</th>
-          <th>Authorized By</th>
-          <th>Full Application</th>
-        </tr>
-      </thead>
-      <tbody id="requests-body">
-        <tr><td colspan="5">Loading authorized applications...</td></tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Queue #</th>
+            <th>Mode</th>
+            <th>Form</th>
+            <th>National ID (FAN)</th>
+            <th>Amount (ETB)</th>
+            <th>Branch / Teller</th>
+            <th>Status</th>
+            <th>Application</th>
+          </tr>
+        </thead>
+        <tbody id="requests-body">
+          <tr><td colspan="8">Loading authorized applications...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </main>
 
-  <script src="js/supabase-config.js"></script>
+  <div id="inspect-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Inspect Customer Application</h2>
+        <span id="modal-auth-badge" class="badge-auth"></span>
+      </div>
+      <iframe id="form-frame" class="form-frame" title="Original Customer Application Form"></iframe>
+      <div class="modal-actions">
+        <a id="open-tab-link" class="btn-link btn-secondary" target="_blank" rel="noopener">Open in New Tab</a>
+        <button class="btn-secondary" id="close-modal-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const tbody = document.getElementById("requests-body");
-    const statusMsg = document.getElementById("status-msg");
+    const cfg = window.DBTS_CONFIG || {};
+    const token = localStorage.getItem('dbts_access_token');
+    const statusMsg = document.getElementById('status-msg');
+    const tbody = document.getElementById('requests-body');
+    let currentRows = [];
 
-    async function init() {
-      const { data: sessionData } = await supabaseClient.auth.getSession();
-      const user = sessionData?.session?.user;
-      if (!user) {
-        window.location.href = "auditor-login.html";
-        return;
-      }
+    if (!token) {
+      window.location.href = 'auditor-login.html';
+    }
 
-      const { data: staff, error: roleErr } = await supabaseClient
-        .from("dbts_staff_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .single();
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('dbts_access_token');
+      localStorage.removeItem('dbts_refresh_token');
+      localStorage.removeItem('dbts_user_email');
+      localStorage.removeItem('dbts_user_id');
+      window.location.href = 'auditor-login.html';
+    });
 
-      if (roleErr || staff?.role !== "auditor") {
-        await supabaseClient.auth.signOut();
-        window.location.href = "auditor-login.html";
-        return;
-      }
+    function headers() {
+      return {
+        'apikey': cfg.SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      };
+    }
 
-      loadRequests();
+    function getAuthorizerName(row, d) {
+      return (
+        row.authorized_by ||
+        row.authorizer_name ||
+        d.authorized_by ||
+        d.authorizer_name ||
+        'AUTHORIZER'
+      ).toString().trim().toUpperCase();
+    }
+
+    function getFormPage(row, d) {
+      const explicit = row.form_page || d.form_page;
+      if (explicit) return explicit;
+      const code = String(row.form_code || d.form_code || '').toLowerCase();
+      if (code.includes('rtgs') || code.includes('intra')) return 'intra-bank-transfer.html';
+      if (code.includes('deposit')) return 'cash-deposit.html';
+      if (code.includes('withdraw')) return 'cash-withdrawal.html';
+      return 'intra-bank-transfer.html';
     }
 
     async function loadRequests() {
-      statusMsg.textContent = "";
-      const { data, error } = await supabaseClient
-        .from("dbts_requests")
-        .select("*")
-        .eq("status", "authorized")
-        .order("authorized_at", { ascending: false });
-
-      if (error) {
-        statusMsg.textContent = "Error loading applications: " + error.message;
+      statusMsg.textContent = '';
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+        statusMsg.textContent = 'Supabase configuration is missing in js/supabase-config.js.';
+        tbody.innerHTML = '<tr><td colspan="8">Configuration error.</td></tr>';
         return;
       }
 
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5">No authorized applications found.</td></tr>';
-        return;
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?select=*&status=eq.authorized&order=created_at.desc`,
+          { headers: headers() }
+        );
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err || `HTTP ${res.status}`);
+        }
+        currentRows = await res.json();
+        renderRows();
+      } catch (e) {
+        statusMsg.textContent = `Could not load authorized applications: ${e.message}`;
+        tbody.innerHTML = '<tr><td colspan="8">Error loading applications.</td></tr>';
       }
-
-      tbody.innerHTML = data.map((row) => {
-        const viewUrl = `application-view.html?id=${encodeURIComponent(row.id)}&role=auditor`;
-        const queueNum = row.queue_number || row.id;
-        const formLabel = row.form_code || row.transaction_type || "Request";
-        const customerLabel = row.customer_name || row.account_name || row.account_number || "Customer";
-        const authBy = row.authorized_by || "—";
-        return `
-          <tr>
-            <td>${queueNum}</td>
-            <td>${formLabel}</td>
-            <td>${customerLabel}</td>
-            <td>${authBy}</td>
-            <td><a href="${viewUrl}" target="_blank" rel="noopener">View Full Application</a></td>
-          </tr>
-        `;
-      }).join("");
     }
 
-    document.getElementById("logout-btn").addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
-      window.location.href = "auditor-login.html";
+    function renderRows() {
+      if (!currentRows.length) {
+        tbody.innerHTML = '<tr><td colspan="8">No authorized applications found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = currentRows.map((row) => {
+        const d = (row.payload && typeof row.payload === 'object')
+          ? row.payload
+          : (row.details || row.form_data || {});
+        const mode = String(row.mode || row.banking_mode || d.mode || '-').toUpperCase();
+        const formLabel = `${row.form_name || row.form_type || ''} (${row.form_code || '-'})`.trim();
+        const fan = row.national_id || d.national_id || d.fan_number || '-';
+        const rawAmount = d.amount_figure ?? row.amount ?? d.amount ?? 0;
+        const amount = Number.isNaN(Number(rawAmount)) ? rawAmount : Number(rawAmount).toFixed(2);
+        const branchTeller = [
+          row.branch || d.branch || '-',
+          row.assigned_teller || row.teller_name || d.assigned_teller || ''
+        ].filter(Boolean).join(' • ');
+        const authBy = getAuthorizerName(row, d);
+        const queueNum = row.queue_number || row.id;
+
+        return `
+          <tr>
+            <td><strong>${queueNum}</strong></td>
+            <td>${mode}</td>
+            <td>${formLabel}</td>
+            <td>${fan}</td>
+            <td>${amount}</td>
+            <td>${branchTeller}</td>
+            <td><span class="badge-auth">Authorized — ${authBy}</span></td>
+            <td><button onclick="openInspect('${row.id}')">Inspect Form</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.openInspect = function(id) {
+      const row = currentRows.find(r => String(r.id) === String(id));
+      if (!row) return;
+      const d = (row.payload && typeof row.payload === 'object')
+        ? row.payload
+        : (row.details || row.form_data || {});
+
+      const queueNum = row.queue_number || row.id;
+      const formPage = getFormPage(row, d);
+      const url = `${formPage}?queue=${encodeURIComponent(queueNum)}&id=${encodeURIComponent(row.id)}&view=auditor`;
+
+      document.getElementById('modal-title').textContent =
+        `${queueNum} — ${row.form_name || row.form_code || 'Customer Application'}`;
+      document.getElementById('modal-auth-badge').textContent =
+        `Authorized — ${getAuthorizerName(row, d)}`;
+      document.getElementById('form-frame').src = url;
+      document.getElementById('open-tab-link').href = url;
+      document.getElementById('inspect-modal').classList.add('open');
+    };
+
+    document.getElementById('close-modal-btn').addEventListener('click', () => {
+      document.getElementById('inspect-modal').classList.remove('open');
+      document.getElementById('form-frame').src = 'about:blank';
     });
 
-    init();
+    loadRequests();
   </script>
 </body>
 </html>
