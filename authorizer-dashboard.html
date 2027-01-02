@@ -349,14 +349,20 @@ window.openInspect = function(id) {
 document.getElementById('save-status-btn').addEventListener('click', async () => {
   if (!activeId) return;
   const newStatus = document.getElementById('auth-status').value;
-  const authorizerName =
+  const actorName = (
     localStorage.getItem('dbts_user_name') ||
     localStorage.getItem('dbts_user_email') ||
-    'ZEWUDU NIGUSSIE';
+    ''
+  ).trim();
+
+  if (!actorName) {
+    statusMsg.textContent = 'Missing logged-in authorizer identity. Please log in again.';
+    return;
+  }
 
   const patchBody = { status: newStatus };
   if (newStatus === 'authorized') {
-    patchBody.authorized_by = authorizerName;
+    patchBody.authorized_by = actorName;
     patchBody.authorized_at = new Date().toISOString();
   }
 
