@@ -554,11 +554,23 @@ function renderTable() {
       activeRecord = null;
     });
 
-    document.getElementById("save-status-btn").addEventListener("click", async () => {
+document.getElementById("save-status-btn").addEventListener("click", async () => {
       if (!activeRecord) return;
       const newStatus = document.getElementById("modal-status").value;
+      const tellerName = (
+        localStorage.getItem("dbts_user_name") ||
+        localStorage.getItem("dbts_user_email") ||
+        ""
+      ).trim();
+
+      const patchPayload = { status: newStatus };
+      if (newStatus === "approved") {
+        if (tellerName) patchPayload.teller_approved_by = tellerName;
+        patchPayload.teller_approved_at = new Date().toISOString();
+      }
+
       try {
-        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${activeRecord.id}`, {
+        const res = await fetch(`${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeRecord.id)}`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
@@ -566,7 +578,7 @@ function renderTable() {
             "Authorization": `Bearer ${token}`,
             "Prefer": "return=representation"
           },
-          body: JSON.stringify({ status: newStatus })
+          body: JSON.stringify(patchPayload)
         });
         if (!res.ok) throw new Error(await res.text() || `HTTP ${res.status}`);
         document.getElementById("detail-modal").style.display = "none";
