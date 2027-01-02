@@ -27,6 +27,7 @@
       align-items: center;
       gap: 16px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
     .brand-left {
       display: flex;
@@ -40,7 +41,7 @@
     h1 { font-size: 24px; color: #00205b; }
     p { font-size: 14px; color: #475569; margin-bottom: 18px; }
     #status-msg { color: #b91c1c; font-weight: 500; margin-bottom: 12px; font-size: 14px; }
-    button, .btn-link {
+    button {
       background-color: #00205b;
       color: #ffffff;
       border: none;
@@ -49,10 +50,8 @@
       font-size: 14px;
       font-weight: 500;
       cursor: pointer;
-      text-decoration: none;
-      display: inline-block;
     }
-    button:hover, .btn-link:hover { background-color: #001742; }
+    button:hover { background-color: #001742; }
     #logout-btn, .btn-secondary {
       background-color: #e2e8f0;
       color: #0b2545;
@@ -85,6 +84,16 @@
       background: #dcfce7;
       color: #166534;
     }
+    .badge-audited {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
+    }
     /* Modal */
     .modal-backdrop {
       display: none;
@@ -100,11 +109,12 @@
     .modal {
       background: #fff;
       width: 100%;
-      max-width: 1040px;
+      max-width: 760px;
       border-radius: 12px;
       padding: 22px 24px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
       max-height: 92vh;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -117,12 +127,54 @@
       flex-wrap: wrap;
     }
     .modal h2 { font-size: 18px; color: #00205b; }
-    .form-frame {
-      width: 100%;
-      height: 68vh;
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .card small { display: block; color: #64748b; font-size: 12px; margin-bottom: 4px; }
+    .card strong { font-size: 14px; color: #0b2545; word-break: break-word; }
+    .sig-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      background: #fff;
+    }
+    .sig-box img { max-width: 100%; max-height: 160px; }
+    .audit-panel {
+      background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      background: #f8fafc;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .audit-panel label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #00205b;
+    }
+    .audit-panel select,
+    .audit-panel textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    .audit-panel textarea {
+      min-height: 72px;
+      resize: vertical;
     }
     .modal-actions {
       display: flex;
@@ -139,7 +191,7 @@
         <img src="dashen-logo.png" alt="Dashen Bank Logo" />
         <div>
           <h1>Auditor Dashboard</h1>
-          <p style="margin:0;">Read-only view of customer applications authorized by the Authorizer.</p>
+          <p style="margin:0;">Inspect customer-submitted applications authorized by the Authorizer and record audit reviews.</p>
         </div>
       </div>
       <button id="logout-btn">Log Out</button>
@@ -174,10 +226,30 @@
         <h2 id="modal-title">Inspect Customer Application</h2>
         <span id="modal-auth-badge" class="badge-auth"></span>
       </div>
-      <iframe id="form-frame" class="form-frame" title="Original Customer Application Form"></iframe>
+
+      <div class="grid" id="modal-details"></div>
+
+      <div class="sig-box" id="modal-sig-wrap" style="display:none;">
+        <small style="display:block;color:#64748b;margin-bottom:8px;">Customer Digital Signature</small>
+        <img id="modal-sig" alt="Customer Signature" />
+      </div>
+
+      <div class="audit-panel">
+        <label for="audit-status">Audit Decision</label>
+        <select id="audit-status">
+          <option value="audited">Audited (OK)</option>
+          <option value="flagged">Flagged / Needs Review</option>
+        </select>
+
+        <label for="audit-comment">Auditor Comment (Optional)</label>
+        <textarea id="audit-comment" placeholder="Write audit note, observation, or verification comment..."></textarea>
+      </div>
+
+      <div id="modal-error" style="color:#b91c1c;font-size:13px;font-weight:500;"></div>
+
       <div class="modal-actions">
-        <a id="open-tab-link" class="btn-link btn-secondary" target="_blank" rel="noopener">Open in New Tab</a>
         <button class="btn-secondary" id="close-modal-btn">Close</button>
+        <button id="save-audit-btn">Save Audit</button>
       </div>
     </div>
   </div>
@@ -188,6 +260,7 @@
     const statusMsg = document.getElementById('status-msg');
     const tbody = document.getElementById('requests-body');
     let currentRows = [];
+    let activeId = null;
 
     if (!token) {
       window.location.href = 'auditor-login.html';
@@ -198,6 +271,7 @@
       localStorage.removeItem('dbts_refresh_token');
       localStorage.removeItem('dbts_user_email');
       localStorage.removeItem('dbts_user_id');
+      localStorage.removeItem('dbts_user_name');
       window.location.href = 'auditor-login.html';
     });
 
@@ -215,22 +289,19 @@
         row.authorizer_name ||
         d.authorized_by ||
         d.authorizer_name ||
-        'AUTHORIZER'
+        'PENDING'
       ).toString().trim().toUpperCase();
     }
 
-function getFormPage(row, d) {
-  const explicit = row.form_page || d.form_page;
-  if (explicit) return explicit;
-  const code = String(row.form_code || d.form_code || '').toLowerCase();
-  const name = String(row.form_name || row.form_type || '').toLowerCase();
-
-  if (code.includes('lt-05') || code.includes('rtgs') || name.includes('rtgs')) return 'PUT-YOUR-RTGS-FILE.html';
-  if (code.includes('intra') || name.includes('intra')) return 'PUT-YOUR-INTRA-FILE.html';
-  if (code.includes('deposit')) return 'PUT-YOUR-DEPOSIT-FILE.html';
-  if (code.includes('withdraw')) return 'PUT-YOUR-WITHDRAW-FILE.html';
-  return 'index.html';
-}
+    function getTellerName(row, d) {
+      return (
+        row.teller_approved_by ||
+        row.assigned_teller ||
+        row.teller_name ||
+        d.assigned_teller ||
+        ''
+      ).toString().trim();
+    }
 
     async function loadRequests() {
       statusMsg.textContent = '';
@@ -274,9 +345,12 @@ function getFormPage(row, d) {
         const amount = Number.isNaN(Number(rawAmount)) ? rawAmount : Number(rawAmount).toFixed(2);
         const branchTeller = [
           row.branch || d.branch || '-',
-          row.assigned_teller || row.teller_name || d.assigned_teller || ''
+          getTellerName(row, d)
         ].filter(Boolean).join(' • ');
         const authBy = getAuthorizerName(row, d);
+        const auditedBadge = row.audited_by
+          ? `<div><span class="badge-audited">Audited — ${String(row.audited_by).toUpperCase()}</span></div>`
+          : '';
         const queueNum = row.queue_number || row.id;
 
         return `
@@ -287,7 +361,10 @@ function getFormPage(row, d) {
             <td>${fan}</td>
             <td>${amount}</td>
             <td>${branchTeller}</td>
-            <td><span class="badge-auth">Authorized — ${authBy}</span></td>
+            <td>
+              <span class="badge-auth">Authorized — ${authBy}</span>
+              ${auditedBadge}
+            </td>
             <td><button onclick="openInspect('${row.id}')">Inspect Form</button></td>
           </tr>
         `;
@@ -297,26 +374,137 @@ function getFormPage(row, d) {
     window.openInspect = function(id) {
       const row = currentRows.find(r => String(r.id) === String(id));
       if (!row) return;
+      activeId = row.id;
+
       const d = (row.payload && typeof row.payload === 'object')
         ? row.payload
         : (row.details || row.form_data || {});
 
-      const queueNum = row.queue_number || row.id;
-      const formPage = getFormPage(row, d);
-      const url = `${formPage}?queue=${encodeURIComponent(queueNum)}&id=${encodeURIComponent(row.id)}&view=auditor`;
+      const pick = (...vals) => {
+        const found = vals.find(v => v !== undefined && v !== null && String(v).trim() !== '');
+        return found === undefined ? '-' : found;
+      };
 
-      document.getElementById('modal-title').textContent =
-        `${queueNum} — ${row.form_name || row.form_code || 'Customer Application'}`;
+      const formatLabel = (key) => String(key)
+        .replace(/_/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/\bfan\b/gi, 'FAN')
+        .replace(/\brtgs\b/gi, 'RTGS')
+        .replace(/\betb\b/gi, 'ETB')
+        .replace(/\b\w/g, ch => ch.toUpperCase());
+
+      const formatValue = (key, val) => {
+        if (val === null || val === undefined || String(val).trim() === '') return '-';
+        if (Array.isArray(val) || typeof val === 'object') return JSON.stringify(val);
+        if (key === 'amount_figure' && !Number.isNaN(Number(val))) {
+          return Number(val).toFixed(2);
+        }
+        return String(val);
+      };
+
+      const queueNum = row.queue_number || row.id;
+      const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
+      document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
+        ? `${queueNum} — ${formTitle}`
+        : `Queue #${queueNum}`;
       document.getElementById('modal-auth-badge').textContent =
         `Authorized — ${getAuthorizerName(row, d)}`;
-      document.getElementById('form-frame').src = url;
-      document.getElementById('open-tab-link').href = url;
+
+      const rawAmount = pick(d.amount_figure, row.amount, d.amount, d.amount_etb);
+      const amountFormatted = rawAmount !== '-' && !Number.isNaN(Number(rawAmount))
+        ? Number(rawAmount).toFixed(2)
+        : String(rawAmount);
+
+      const coreFields = [
+        ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
+        ['Form Code', pick(row.form_code, d.form_code)],
+        ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
+        ['Branch', pick(row.branch, d.branch, d.branch_name)],
+        ['Approved By (Teller)', pick(getTellerName(row, d))],
+        ['Authorized By', pick(getAuthorizerName(row, d))],
+        ['Amount (ETB)', amountFormatted]
+      ];
+
+      if (row.audited_by) coreFields.push(['Audited By', row.audited_by]);
+      if (row.audit_comment) coreFields.push(['Auditor Comment', row.audit_comment]);
+
+      const skipKeys = new Set([
+        'mode', 'banking_mode', 'form_code', 'form_name', 'form_type', 'form_title',
+        'national_id', 'fan_number', 'branch', 'branch_name',
+        'assigned_teller', 'teller_name', 'teller_approved_by', 'approved_by',
+        'authorized_by', 'authorizer_name',
+        'amount_figure', 'amount', 'amount_etb',
+        'signature', 'signature_data', 'customer_signature'
+      ]);
+
+      const payloadFields = Object.entries(d)
+        .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== '')
+        .map(([k, v]) => [formatLabel(k), formatValue(k, v)]);
+
+      document.getElementById('modal-details').innerHTML = [...coreFields, ...payloadFields]
+        .map(([k, v]) => `<div class="card"><small>${k}</small><strong>${v}</strong></div>`)
+        .join('');
+
+      const sig = row.signature_data || d.signature || d.signature_data || d.customer_signature || row.signature;
+      const sigWrap = document.getElementById('modal-sig-wrap');
+      if (sig) {
+        document.getElementById('modal-sig').src = sig;
+        sigWrap.style.display = 'block';
+      } else {
+        sigWrap.style.display = 'none';
+      }
+
+      document.getElementById('audit-status').value = row.audit_status || 'audited';
+      document.getElementById('audit-comment').value = row.audit_comment || '';
+      document.getElementById('modal-error').textContent = '';
       document.getElementById('inspect-modal').classList.add('open');
     };
 
+    document.getElementById('save-audit-btn').addEventListener('click', async () => {
+      if (!activeId) return;
+      const modalErr = document.getElementById('modal-error');
+      modalErr.textContent = '';
+
+      const auditorName = (
+        localStorage.getItem('dbts_user_name') ||
+        localStorage.getItem('dbts_user_email') ||
+        'AUDITOR'
+      ).trim();
+
+      const auditStatus = document.getElementById('audit-status').value;
+      const auditComment = document.getElementById('audit-comment').value.trim();
+
+      const patchBody = {
+        audited_by: auditorName,
+        audited_at: new Date().toISOString()
+      };
+      if (auditStatus) patchBody.audit_status = auditStatus;
+      if (auditComment) patchBody.audit_comment = auditComment;
+
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
+          {
+            method: 'PATCH',
+            headers: headers(),
+            body: JSON.stringify(patchBody)
+          }
+        );
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err || `HTTP ${res.status}`);
+        }
+        document.getElementById('inspect-modal').classList.remove('open');
+        activeId = null;
+        await loadRequests();
+      } catch (e) {
+        modalErr.textContent = `Could not save audit: ${e.message}`;
+      }
+    });
+
     document.getElementById('close-modal-btn').addEventListener('click', () => {
       document.getElementById('inspect-modal').classList.remove('open');
-      document.getElementById('form-frame').src = 'about:blank';
+      activeId = null;
     });
 
     loadRequests();
