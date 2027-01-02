@@ -386,7 +386,7 @@ authSelect.addEventListener('change', syncReturnField);
      patchBody.authorized_at = new Date().toISOString();
      patchBody.return_reason = null;
       } else if (newStatus === 'rejected') {
-    const reason = returnInput.value.trim();
+    const reason = document.getElementById('return-reason').value.trim();
       if (!reason) {
     statusMsg.textContent = 'Please enter a reason before rejecting/returning this application.';
     return;
