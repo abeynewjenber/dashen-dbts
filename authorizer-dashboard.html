@@ -144,7 +144,7 @@
     <div id="status-msg"></div>
 
     <table>
-     <thead>
+      <thead>
         <tr>
           <th>Queue #</th>
           <th>Mode</th>
@@ -157,7 +157,7 @@
         </tr>
       </thead>
       <tbody id="requests-body">
-        <tr><td colspan="5">Loading applications...</td></tr>
+        <tr><td colspan="8">Loading applications...</td></tr>
       </tbody>
     </table>
   </main>
@@ -223,11 +223,11 @@
         renderRows();
       } catch (e) {
         statusMsg.textContent = `Could not load applications: ${e.message}`;
-        tbody.innerHTML = '<tr><td colspan="5">Error loading applications.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">Error loading applications.</td></tr>';
       }
     }
 
-function renderRows() {
+    function renderRows() {
       if (!currentRows.length) {
         tbody.innerHTML = '<tr><td colspan="8">No teller-approved applications waiting.</td></tr>';
         return;
@@ -242,6 +242,13 @@ function renderRows() {
           row.branch || d.branch || '-',
           row.assigned_teller || row.teller_name || d.assigned_teller || ''
         ].filter(Boolean).join(' • ');
+        const tellerBy = (
+          row.teller_approved_by ||
+          row.assigned_teller ||
+          row.teller_name ||
+          d.assigned_teller ||
+          'PENDING'
+        ).toString().trim().toUpperCase();
 
         return `
           <tr>
@@ -251,141 +258,140 @@ function renderRows() {
             <td>${fan}</td>
             <td>${amount}</td>
             <td>${branchTeller}</td>
-            <td><span class="badge">${row.status}</span></td>
+            <td><span class="badge">Approved — ${tellerBy}</span></td>
             <td><button onclick="openInspect('${row.id}')">Inspect</button></td>
           </tr>
         `;
       }).join('');
     }
-window.openInspect = function(id) {
-  const row = currentRows.find(r => String(r.id) === String(id));
-  if (!row) return;
-  activeId = row.id;
 
-  const d = (row.payload && typeof row.payload === 'object')
-    ? row.payload
-    : (row.details || row.form_data || {});
+    window.openInspect = function(id) {
+      const row = currentRows.find(r => String(r.id) === String(id));
+      if (!row) return;
+      activeId = row.id;
 
-  const pick = (...vals) => {
-    const found = vals.find(v => v !== undefined && v !== null && String(v).trim() !== '');
-    return found === undefined ? '-' : found;
-  };
+      const d = (row.payload && typeof row.payload === 'object')
+        ? row.payload
+        : (row.details || row.form_data || {});
 
-  const formatLabel = (key) => String(key)
-    .replace(/_/g, ' ')
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/\bfan\b/gi, 'FAN')
-    .replace(/\brtgs\b/gi, 'RTGS')
-    .replace(/\betb\b/gi, 'ETB')
-    .replace(/\b\w/g, ch => ch.toUpperCase());
+      const pick = (...vals) => {
+        const found = vals.find(v => v !== undefined && v !== null && String(v).trim() !== '');
+        return found === undefined ? '-' : found;
+      };
 
-  const formatValue = (key, val) => {
-    if (val === null || val === undefined || String(val).trim() === '') return '-';
-    if (Array.isArray(val) || typeof val === 'object') return JSON.stringify(val);
-    if (key === 'amount_figure' && !Number.isNaN(Number(val))) {
-      return Number(val).toFixed(2);
-    }
-    return String(val);
-  };
+      const formatLabel = (key) => String(key)
+        .replace(/_/g, ' ')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/\bfan\b/gi, 'FAN')
+        .replace(/\brtgs\b/gi, 'RTGS')
+        .replace(/\betb\b/gi, 'ETB')
+        .replace(/\b\w/g, ch => ch.toUpperCase());
 
-  const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
-  const queueLabel = pick(row.queue_number, row.id);
-  document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
-    ? `${queueLabel} — ${formTitle}`
-    : `Queue #${queueLabel}`;
+      const formatValue = (key, val) => {
+        if (val === null || val === undefined || String(val).trim() === '') return '-';
+        if (Array.isArray(val) || typeof val === 'object') return JSON.stringify(val);
+        if (key === 'amount_figure' && !Number.isNaN(Number(val))) {
+          return Number(val).toFixed(2);
+        }
+        return String(val);
+      };
 
-  const rawAmount = pick(d.amount_figure, row.amount, d.amount, d.amount_etb);
-  const amountFormatted = rawAmount !== '-' && !Number.isNaN(Number(rawAmount))
-    ? Number(rawAmount).toFixed(2)
-    : String(rawAmount);
+      const formTitle = pick(row.form_name, row.form_title, row.form_type, d.form_name, d.form_type, '');
+      const queueLabel = pick(row.queue_number, row.id);
+      document.getElementById('modal-title').textContent = formTitle && formTitle !== '-'
+        ? `${queueLabel} — ${formTitle}`
+        : `Queue #${queueLabel}`;
 
-  // 1. Core header/summary fields (always shown first)
-  const coreFields = [
-    ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
-    ['Form Code', pick(row.form_code, d.form_code)],
-    ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
-    ['Branch', pick(row.branch, d.branch, d.branch_name)],
-    ['Approved By (Teller)', pick(row.assigned_teller, row.teller_name, row.approved_by, d.assigned_teller, d.teller_name)],
-    ['Amount (ETB)', amountFormatted]
-  ];
+      const rawAmount = pick(d.amount_figure, row.amount, d.amount, d.amount_etb);
+      const amountFormatted = rawAmount !== '-' && !Number.isNaN(Number(rawAmount))
+        ? Number(rawAmount).toFixed(2)
+        : String(rawAmount);
 
-  // Keys already covered above or rendered separately (avoid duplicates / base64 clutter)
-  const skipKeys = new Set([
-    'mode', 'banking_mode', 'form_code', 'form_name', 'form_type', 'form_title',
-    'national_id', 'fan_number', 'branch', 'branch_name',
-    'assigned_teller', 'teller_name', 'approved_by',
-    'amount_figure', 'amount', 'amount_etb',
-    'signature', 'signature_data', 'customer_signature'
-  ]);
+      const coreFields = [
+        ['Banking Mode', String(pick(row.mode, row.banking_mode, d.mode, d.banking_mode)).toUpperCase()],
+        ['Form Code', pick(row.form_code, d.form_code)],
+        ['National ID (FAN)', pick(row.national_id, d.national_id, d.fan_number)],
+        ['Branch', pick(row.branch, d.branch, d.branch_name)],
+        ['Approved By (Teller)', pick(row.teller_approved_by, row.assigned_teller, row.teller_name, row.approved_by, d.assigned_teller, d.teller_name)],
+        ['Amount (ETB)', amountFormatted]
+      ];
 
-  // 2. Every remaining customer-submitted payload field
-  const payloadFields = Object.entries(d)
-    .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== '')
-    .map(([k, v]) => [formatLabel(k), formatValue(k, v)]);
+      const skipKeys = new Set([
+        'mode', 'banking_mode', 'form_code', 'form_name', 'form_type', 'form_title',
+        'national_id', 'fan_number', 'branch', 'branch_name',
+        'assigned_teller', 'teller_name', 'teller_approved_by', 'approved_by',
+        'amount_figure', 'amount', 'amount_etb',
+        'signature', 'signature_data', 'customer_signature'
+      ]);
 
-  const allFields = [...coreFields, ...payloadFields];
+      const payloadFields = Object.entries(d)
+        .filter(([k, v]) => !skipKeys.has(k) && v !== undefined && v !== null && String(v).trim() !== '')
+        .map(([k, v]) => [formatLabel(k), formatValue(k, v)]);
 
-  document.getElementById('modal-details').innerHTML = allFields.map(([k, v]) => `
-    <div class="card"><small>${k}</small><strong>${v}</strong></div>
-  `).join('');
+      const allFields = [...coreFields, ...payloadFields];
 
-  const sig = row.signature_data || d.signature || d.signature_data || d.customer_signature || row.signature;
-  const sigWrap = document.getElementById('modal-sig-wrap');
-  if (sig) {
-    document.getElementById('modal-sig').src = sig;
-    sigWrap.style.display = 'block';
-  } else {
-    sigWrap.style.display = 'none';
-  }
+      document.getElementById('modal-details').innerHTML = allFields.map(([k, v]) => `
+        <div class="card"><small>${k}</small><strong>${v}</strong></div>
+      `).join('');
 
-  document.getElementById('auth-status').value = 'authorized';
-  document.getElementById('inspect-modal').classList.add('open');
-};
+      const sig = row.signature_data || d.signature || d.signature_data || d.customer_signature || row.signature;
+      const sigWrap = document.getElementById('modal-sig-wrap');
+      if (sig) {
+        document.getElementById('modal-sig').src = sig;
+        sigWrap.style.display = 'block';
+      } else {
+        sigWrap.style.display = 'none';
+      }
+
+      document.getElementById('auth-status').value = 'authorized';
+      document.getElementById('inspect-modal').classList.add('open');
+    };
+
     document.getElementById('close-modal-btn').addEventListener('click', () => {
       document.getElementById('inspect-modal').classList.remove('open');
       activeId = null;
     });
 
-document.getElementById('save-status-btn').addEventListener('click', async () => {
-  if (!activeId) return;
-  const newStatus = document.getElementById('auth-status').value;
-  const actorName = (
-    localStorage.getItem('dbts_user_name') ||
-    localStorage.getItem('dbts_user_email') ||
-    ''
-  ).trim();
+    document.getElementById('save-status-btn').addEventListener('click', async () => {
+      if (!activeId) return;
+      const newStatus = document.getElementById('auth-status').value;
+      const actorName = (
+        localStorage.getItem('dbts_user_name') ||
+        localStorage.getItem('dbts_user_email') ||
+        ''
+      ).trim();
 
-  if (!actorName) {
-    statusMsg.textContent = 'Missing logged-in authorizer identity. Please log in again.';
-    return;
-  }
-
-  const patchBody = { status: newStatus };
-  if (newStatus === 'authorized') {
-    patchBody.authorized_by = actorName;
-    patchBody.authorized_at = new Date().toISOString();
-  }
-
-  try {
-    const res = await fetch(
-      `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
-      {
-        method: 'PATCH',
-        headers: headers(),
-        body: JSON.stringify(patchBody)
+      if (!actorName) {
+        statusMsg.textContent = 'Missing logged-in authorizer identity. Please log in again.';
+        return;
       }
-    );
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(err || `HTTP ${res.status}`);
-    }
-    document.getElementById('inspect-modal').classList.remove('open');
-    activeId = null;
-    await loadRequests();
-  } catch (e) {
-    statusMsg.textContent = `Could not update status: ${e.message}`;
-  }
-});
+
+      const patchBody = { status: newStatus };
+      if (newStatus === 'authorized') {
+        patchBody.authorized_by = actorName;
+        patchBody.authorized_at = new Date().toISOString();
+      }
+
+      try {
+        const res = await fetch(
+          `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
+          {
+            method: 'PATCH',
+            headers: headers(),
+            body: JSON.stringify(patchBody)
+          }
+        );
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(err || `HTTP ${res.status}`);
+        }
+        document.getElementById('inspect-modal').classList.remove('open');
+        activeId = null;
+        await loadRequests();
+      } catch (e) {
+        statusMsg.textContent = `Could not update status: ${e.message}`;
+      }
+    });
 
     loadRequests();
   </script>
