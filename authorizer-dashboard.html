@@ -175,6 +175,10 @@
         <option value="authorized">Authorize</option>
         <option value="rejected">Reject</option>
       </select>
+      <div id="return-reason-wrap" style="display:none;">
+        <label for="return-reason" style="font-size:13px;font-weight:600;">Reason for Rejection / Return</label>
+        <textarea id="return-reason" rows="2" placeholder="Explain what needs to be corrected..." style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;margin-top:6px;margin-bottom:16px;"></textarea>
+      </div>
       <div class="modal-actions">
         <button class="btn-secondary" id="close-modal-btn">Close</button>
         <button id="save-status-btn">Save Status</button>
@@ -278,6 +282,14 @@
         const found = vals.find(v => v !== undefined && v !== null && String(v).trim() !== '');
         return found === undefined ? '-' : found;
       };
+      const authSelect = document.getElementById('auth-status');
+      const returnWrap = document.getElementById('return-reason-wrap');
+      const returnInput = document.getElementById('return-reason');
+
+     function syncReturnField() {
+     returnWrap.style.display = authSelect.value === 'rejected' ? 'block' : 'none';
+     }
+authSelect.addEventListener('change', syncReturnField);
 
       const formatLabel = (key) => String(key)
         .replace(/_/g, ' ')
@@ -344,6 +356,8 @@
       }
 
       document.getElementById('auth-status').value = 'authorized';
+      document.getElementById('return-reason').value = row.return_reason || '';
+      syncReturnField();
       document.getElementById('inspect-modal').classList.add('open');
     };
 
@@ -366,12 +380,19 @@
         return;
       }
 
-      const patchBody = { status: newStatus };
+     const patchBody = { status: newStatus };
       if (newStatus === 'authorized') {
-        patchBody.authorized_by = actorName;
-        patchBody.authorized_at = new Date().toISOString();
-      }
-
+     patchBody.authorized_by = actorName;
+     patchBody.authorized_at = new Date().toISOString();
+     patchBody.return_reason = null;
+      } else if (newStatus === 'rejected') {
+    const reason = returnInput.value.trim();
+      if (!reason) {
+    statusMsg.textContent = 'Please enter a reason before rejecting/returning this application.';
+    return;
+  }
+  patchBody.return_reason = reason;
+}
       try {
         const res = await fetch(
           `${cfg.SUPABASE_URL}/rest/v1/dbts_requests?id=eq.${encodeURIComponent(activeId)}`,
